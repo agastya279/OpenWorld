@@ -9,7 +9,7 @@ import openworld.core.Items;
 import openworld.core.World;
 import openworld.util.MathUtil;
 
-/** The player: movement, health, hunger, XP, combat timers and mode-dependent rules. */
+/** The player: 4-directional overhead movement, health, hunger, XP and combat timers. */
 public final class Player extends Entity {
     private static final long serialVersionUID = 1L;
 
@@ -33,8 +33,8 @@ public final class Player extends Entity {
     public String name = "Adventurer";
 
     public Player() {
-        width = 0.72;
-        height = 1.8;
+        width = 0.62;
+        height = 0.62;
     }
 
     public int maxHealth() { return Math.min(40, 20 + 2 * (level - 1)); }
@@ -42,7 +42,7 @@ public final class Player extends Entity {
 
     public void spawnAt(int x, int y) {
         this.x = x + 0.5;
-        this.y = y;
+        this.y = y + 0.5;
         this.spawnX = x;
         this.spawnY = y;
         vx = vy = 0;
@@ -55,35 +55,25 @@ public final class Player extends Entity {
         swingTimer = Math.max(0, swingTimer - dt);
         if (dead) return;
 
-        double targetVx = 0;
-        if (in.left) targetVx -= 1;
-        if (in.right) targetVx += 1;
-        if (targetVx != 0) facing = targetVx > 0 ? 1 : -1;
+        double dx = (in.right ? 1 : 0) - (in.left ? 1 : 0);
+        double dy = (in.down ? 1 : 0) - (in.up ? 1 : 0);
+        double mag = Math.hypot(dx, dy);
+        if (mag > 0) { dx /= mag; dy /= mag; }
+        if (dx != 0) facing = dx > 0 ? 1 : -1;
+        if (dy != 0) facingY = dy > 0 ? 1 : -1;
+        if (dx != 0 && dy == 0) facingY = 0;
 
-        sprinting = in.sprint && targetVx != 0 && !in.down && (hunger > 6 || !mode.hungerDrain);
-        double speed = flying ? 9.0 : (sprinting ? 7.0 : 4.7);
+        sprinting = in.sprint && mag > 0 && (hunger > 6 || !mode.hungerDrain);
+        double speed = flying ? 8.5 : (sprinting ? 6.8 : 4.7);
         if (inWater) speed *= 0.62;
-        double accel = onGround || flying ? 28 : 12;
-        vx += MathUtil.clamp(targetVx * speed - vx, -accel * dt, accel * dt);
-
-        if (flying) {
-            double targetVy = 0;
-            if (in.jump || in.up) targetVy -= 8.0;
-            if (in.down || in.flyDown) targetVy += 8.0;
-            vy += MathUtil.clamp(targetVy - vy, -30 * dt, 30 * dt);
-            onGround = false;
-        } else if (in.jump && (onGround || inWater)) {
-            vy = inWater ? -6.2 : -9.4;
-            onGround = false;
-            wasInAir = true;
-            fallStartY = y;
-        }
+        double accel = 32;
+        vx += MathUtil.clamp(dx * speed - vx, -accel * dt, accel * dt);
+        vy += MathUtil.clamp(dy * speed - vy, -accel * dt, accel * dt);
 
         physics(dt, world);
 
-        // Survival upkeep
         if (mode.hungerDrain) {
-            double drain = (sprinting ? 0.055 : 0.012) * dt + (in.jump && onGround ? 0.02 : 0);
+            double drain = (sprinting ? 0.055 : 0.012) * dt;
             hunger = Math.max(0, hunger - drain);
             if (hunger <= 0) {
                 starvationTimer += dt;
@@ -115,15 +105,6 @@ public final class Player extends Entity {
     }
 
     @Override
-    protected void onLanded(double fallDistance, World world) {
-        if (fallDistance > 4.0) {
-            double dmg = (fallDistance - 3.0) * 1.6;
-            damage(dmg, world, "fall");
-            world.onPlayerHurt("fall");
-        }
-    }
-
-    @Override
     protected void onLava(World world) {
         lavaTimer += 0.05;
     }
@@ -131,8 +112,7 @@ public final class Player extends Entity {
     public double damage(double raw, World world, String source) {
         if (dead || world.mode.invulnerable) return 0;
         double reduction = Math.min(0.75, inventory.totalDefense() * 0.035);
-        double amount = "fall".equals(source) || "starvation".equals(source)
-                ? raw : Math.max(0.5, raw * (1 - reduction));
+        double amount = "starvation".equals(source) ? raw : Math.max(0.5, raw * (1 - reduction));
         health -= amount;
         hurtTimer = 0.4;
         if (health <= 0) {

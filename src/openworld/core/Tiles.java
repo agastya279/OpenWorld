@@ -39,7 +39,13 @@ public final class Tiles {
     public static final int SANDSTONE = 31;
 
     private static final Map<Integer, Tile> REGISTRY = new HashMap<>();
+    /** Obstacles that block movement in the top-down overworld. Ground tiles are walkable. */
+    private static final boolean[] OBSTACLE = new boolean[64];
     static {
+        for (int id : new int[]{WOOD, LEAVES, COAL_ORE, IRON_ORE, GOLD_ORE, DIAMOND_ORE,
+                BEDROCK, CRAFTING_TABLE, FURNACE, GLASS, OBSIDIAN, CACTUS}) {
+            OBSTACLE[id] = true;
+        }
         reg(new Tile(AIR, "Air", false, false, true, 0, 0, null, 0, 0, 0, "air", 0));
         reg(new Tile(GRASS, "Grass Block", true, false, false, 0.6f, 0, "shovel", Items.DIRT, 1, 0,
                 "grass", 0x6BA746, 0x7DBC4E, 0x8A5A34, 0x6F4729));
@@ -117,7 +123,13 @@ public final class Tiles {
 
     /** True if an entity standing inside this tile should be in water/lava. */
     public static boolean isLiquid(int id) { return get(id).liquid; }
-    public static boolean isSolid(int id) { return get(id).solid; }
-    public static boolean isOpaque(int id) { return get(id).isOpaque(); }
+    /** True for a solid obstacle in the top-down world (tree, ore deposit, wall, structure). */
+    public static boolean isSolid(int id) { return id >= 0 && id < OBSTACLE.length && OBSTACLE[id]; }
+    public static boolean isOpaque(int id) { return isSolid(id); }
     public static boolean isTransparent(int id) { return get(id).transparent; }
+    /** True for walkable terrain/floor (grass, dirt, sand, stone, planks, ...). */
+    public static boolean isGround(int id) { return get(id).solid && !isSolid(id) && !get(id).liquid; }
+    public static boolean isDecoration(int id) {
+        return id == TORCH || id == FLOWER || id == TALL_GRASS;
+    }
 }

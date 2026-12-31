@@ -57,7 +57,7 @@ public final class GamePanel extends JPanel {
         lastNanos = System.nanoTime();
         lastLevel = world.player.level;
         state.camX = world.player.x - getWidth() / (2.0 * Renderer.TILE_PX);
-        state.camY = world.player.y - getHeight() / (2.0 * Renderer.TILE_PX) - 1.5;
+        state.camY = world.player.y - getHeight() / (2.0 * Renderer.TILE_PX);
         world.listener = this::onWorldEvent;
         timer = new Timer(16, e -> tick());
         attachInput();
@@ -88,6 +88,12 @@ public final class GamePanel extends JPanel {
         leftDown = false;
         mineProgress = 0;
         mineX = Integer.MIN_VALUE;
+    }
+
+    private void toggleFlight() {
+        if (!world.mode.flight) return;
+        world.player.flying = !world.player.flying;
+        state.toast(world.player.flying ? "Flight enabled" : "Flight disabled", 0x8AD8FF);
     }
 
     private void attachInput() {
@@ -128,10 +134,7 @@ public final class GamePanel extends JPanel {
                         clearInput();
                         return;
                     case KeyEvent.VK_F:
-                        if (world.mode.flight) {
-                            world.player.flying = !world.player.flying;
-                            state.toast(world.player.flying ? "Flight enabled" : "Flight disabled", 0x8AD8FF);
-                        }
+                        toggleFlight();
                         return;
                     case KeyEvent.VK_Q:
                         dropHeld();
@@ -208,15 +211,13 @@ public final class GamePanel extends JPanel {
             case KeyEvent.VK_A: case KeyEvent.VK_LEFT: input.left = pressed; break;
             case KeyEvent.VK_D: case KeyEvent.VK_RIGHT: input.right = pressed; break;
             case KeyEvent.VK_W: case KeyEvent.VK_UP: input.up = pressed; break;
-            case KeyEvent.VK_S: case KeyEvent.VK_DOWN: input.down = pressed; input.flyDown = pressed; break;
+            case KeyEvent.VK_S: case KeyEvent.VK_DOWN: input.down = pressed; break;
             case KeyEvent.VK_SHIFT: input.sprint = pressed; break;
             case KeyEvent.VK_SPACE:
                 if (pressed && world.mode.flight && System.currentTimeMillis() - lastSpaceTap < 280) {
-                    world.player.flying = !world.player.flying;
-                    state.toast(world.player.flying ? "Flight enabled" : "Flight disabled", 0x8AD8FF);
+                    toggleFlight();
                     lastSpaceTap = 0;
                 } else if (pressed) lastSpaceTap = System.currentTimeMillis();
-                input.jump = pressed;
                 break;
             default: break;
         }
@@ -234,7 +235,7 @@ public final class GamePanel extends JPanel {
         if (!paused) {
             accumulator += elapsed;
             int steps = 0;
-            while (accumulator >= STEP && steps < 5) {
+            while (accumulator >= STEP && steps < 3) {
                 world.update(STEP, input);
                 accumulator -= STEP;
                 steps++;
@@ -269,19 +270,18 @@ public final class GamePanel extends JPanel {
 
     private void updateCamera(double dt) {
         double targetX = world.player.x - getWidth() / (2.0 * Renderer.TILE_PX);
-        double targetY = world.player.y - getHeight() / (2.0 * Renderer.TILE_PX) - 1.5;
-        double k = Math.min(1, dt * 9);
+        double targetY = world.player.y - getHeight() / (2.0 * Renderer.TILE_PX);
+        double k = Math.min(1, dt * 10);
         state.camX += (targetX - state.camX) * k;
         state.camY += (targetY - state.camY) * k;
-        state.camY = MathUtil.clamp(state.camY, -10, World.HEIGHT - getHeight() / (double) Renderer.TILE_PX + 4);
     }
 
     private void updateHover() {
         int hx = (int) Math.floor(state.camX + state.mouseX / (double) Renderer.TILE_PX);
         int hy = (int) Math.floor(state.camY + state.mouseY / (double) Renderer.TILE_PX);
         double dx = hx + 0.5 - world.player.x;
-        double dy = hy + 0.5 - (world.player.y - 1.0);
-        if (Math.hypot(dx, dy) <= REACH && hy >= 0 && hy < World.HEIGHT) {
+        double dy = hy + 0.5 - world.player.y;
+        if (Math.hypot(dx, dy) <= REACH) {
             state.hoverX = hx;
             state.hoverY = hy;
         } else {
@@ -326,9 +326,11 @@ public final class GamePanel extends JPanel {
                     && Math.hypot(m.x - world.player.x, m.y - world.player.y) <= 4.2) {
                 int dmg = 1 + (held.isEmpty() ? 0 : held.item().damage) + world.player.level / 4;
                 m.damage(dmg, world, world.player);
-                m.vx += Math.signum(m.x - world.player.x) * 6;
-                m.vy -= 4;
-                world.particles(m.x, m.y - m.height * 0.6, 8, 0xD94B4B);
+                double ddx = m.x - world.player.x, ddy = m.y - world.player.y;
+                double len = Math.max(0.1, Math.hypot(ddx, ddy));
+                m.vx += ddx / len * 6;
+                m.vy += ddy / len * 6;
+                world.particles(m.x, m.y, 8, 0xD94B4B);
                 world.player.startAttack();
                 if (!held.isEmpty() && (held.item().isWeapon() || held.item().isTool()))
                     world.player.inventory.damageHeld(1);
@@ -357,9 +359,9 @@ public final class GamePanel extends JPanel {
             }
             double mx = state.camX + state.mouseX / (double) Renderer.TILE_PX;
             double my = state.camY + state.mouseY / (double) Renderer.TILE_PX;
-            double dx = mx - world.player.x, dy = my - (world.player.y - 1.2);
+            double dx = mx - world.player.x, dy = my - world.player.y;
             double len = Math.max(0.1, Math.hypot(dx, dy));
-            world.spawnArrow(world.player.x, world.player.y - 1.2,
+            world.spawnArrow(world.player.x, world.player.y,
                     dx / len * 19, dy / len * 19, 4 + world.player.level / 3, true);
             SoundEngine.play("bow");
             return;
@@ -383,7 +385,7 @@ public final class GamePanel extends JPanel {
         ItemStack held = world.player.inventory.held();
         if (held.isEmpty()) return;
         world.spawnDropAt(world.player.x + world.player.facing * 0.6,
-                world.player.y - 1.0, held.copy());
+                world.player.y, held.copy());
         world.player.inventory.slots[world.player.inventory.selected] = ItemStack.empty();
         SoundEngine.play("click");
     }
@@ -463,7 +465,7 @@ public final class GamePanel extends JPanel {
                     if (mt != null) {
                         int n = parts.length >= 3 ? MathUtil.clamp(Integer.parseInt(parts[2]), 1, 10) : 1;
                         for (int i = 0; i < n; i++) {
-                            world.mobs.add(new Mob(mt, world.player.x + 3 + i * 1.2, world.player.y));
+                            world.mobs.add(new Mob(mt, world.player.x + 3 + i * 1.2, world.player.y + 1));
                         }
                         state.toast("Spawned " + n + " " + mt.name, 0x9BD7FF);
                     } else state.toast("Unknown mob: " + parts[1], 0xFF8888);

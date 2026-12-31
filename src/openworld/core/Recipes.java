@@ -85,6 +85,16 @@ public final class Recipes {
 
     public static int itemForChar(char c) { return KEYS.getOrDefault(c, 0); }
 
+    /** True if this recipe needs a 3x3 crafting-table grid (pattern exceeds 2x2 bounding box). */
+    public static boolean needsCraftingTable(Recipe r) {
+        if (r == null) return false;
+        if (r.shapeless) return r.ingredients != null && r.ingredients.length > 4;
+        String[] t = trim(r.pattern);
+        if (t.length > 2) return true;
+        for (String row : t) if (row.length() > 2) return true;
+        return false;
+    }
+
     public static Recipe find(ItemStack[] grid, int size) {
         for (Recipe r : ALL) if (matches(r, grid, size)) return r;
         return null;

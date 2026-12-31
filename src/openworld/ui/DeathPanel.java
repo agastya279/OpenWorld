@@ -26,7 +26,7 @@ public final class DeathPanel extends JPanel {
         String title = hardcore ? "GAME OVER" : "YOU DIED";
         String subtitle = hardcore
                 ? "Hardcore mode: one life only. '" + world.name + "' has been deleted."
-                : "Defeated by " + world.deathReason + ". Your belongings remain at your spawn.";
+                : "Defeated by " + world.deathReason + ". Your inventory is safe — respawn to keep exploring.";
         center.add(UITheme.label(title, new Font(Font.SANS_SERIF, Font.BOLD, 48),
                 new Color(hardcore ? 0xFF4444 : 0xFF6666)));
         center.add(javax.swing.Box.createVerticalStrut(10));

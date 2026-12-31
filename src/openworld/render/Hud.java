@@ -204,12 +204,12 @@ public final class Hud {
     private void drawInfo(Graphics2D g, World world, RenderState state, int x, int y) {
         GameMode mode = world.mode;
         int px = (int) Math.floor(world.player.x), py = (int) Math.floor(world.player.y);
-        Biome biome = biomeAt(world, px);
+        Biome biome = biomeAt(world, px, py);
         String[] lines = {
             "OpenWorld!  -  " + world.name,
             mode.label + "  |  Day " + world.day + "  " + world.timeString()
                     + (world.isDaylight() ? "  ☀" : "  ☾"),
-            "XYZ: " + px + ", " + py + "   Biome: " + biome.name,
+            "X: " + px + ", Y: " + py + "   Biome: " + biome.name,
             "HP " + (int) Math.ceil(world.player.health) + "/" + world.player.maxHealth()
                     + "   Defense " + world.player.inventory.totalDefense()
                     + "   Hunger " + (int) Math.ceil(world.player.hunger)
@@ -226,28 +226,20 @@ public final class Hud {
         g.setFont(SMALL);
         Biome b = biome;
         g.setColor(new Color(0xB8C4C8));
-        g.drawString("[E] Inventory  [C] Quests  [T] Command  [Esc] Menu", x + 2, y + 18 * lines.length + 12);
+        g.drawString("WASD Move  •  LMB Mine/Attack  •  RMB Place/Use  •  [E] Bag  [C] Quests", x + 2, y + 18 * lines.length + 12);
         if (Settings.showFps) {
             g.drawString(String.format("%.0f FPS", state.fps), x + 2, y + 18 * lines.length + 28);
         }
     }
 
-    private Biome biomeAt(World world, int x) {
-        int surface = world.surfaceY(x);
-        int tile = world.getTile(x, surface);
-        if (tile == Tiles.WATER) return Biome.OCEAN;
-        if (tile == Tiles.SNOW || tile == Tiles.SNOW_BLOCK) return Biome.TUNDRA;
-        if (tile == Tiles.SAND || tile == Tiles.SANDSTONE) return Biome.DESERT;
-        if (tile == Tiles.CLAY) return Biome.SWAMP;
-        if (tile == Tiles.STONE) return Biome.MOUNTAINS;
-        if (tile == Tiles.GRASS) return Biome.FOREST;
-        return Biome.PLAINS;
+    private Biome biomeAt(World world, int x, int y) {
+        return world.biomeAt(x, y);
     }
 
     private void drawMinimap(Graphics2D g, World world, int x, int y, double dt) {
         int px = (int) Math.floor(world.player.x), py = (int) Math.floor(world.player.y);
         miniTimer += dt;
-        if (minimap == null || miniTimer > 0.6 || Math.abs(px - miniPx) > 2 || Math.abs(py - miniPy) > 4) {
+        if (minimap == null || miniTimer > 0.45 || Math.abs(px - miniPx) > 2 || Math.abs(py - miniPy) > 2) {
             miniTimer = 0;
             miniPx = px; miniPy = py;
             regenerateMinimap(world, px, py);
@@ -268,18 +260,13 @@ public final class Hud {
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         int ox = px - size / 2, oy = py - size / 2;
+        // Direct overhead tile sampling: no vertical column scans.
+        int night = (int) ((1 - world.skyBrightness()) * 0.45 * 100);
         for (int j = 0; j < size; j++) {
             for (int i = 0; i < size; i++) {
-                int x = ox + i, y = oy + j;
-                int col = 0x1A2438;
-                for (int sy = Math.max(0, y - 8); sy <= Math.min(World.HEIGHT - 1, y + 24); sy++) {
-                    int t = world.getTile(x, sy);
-                    if (t == Tiles.AIR || t == Tiles.TALL_GRASS || t == Tiles.FLOWER) continue;
-                    if (t == Tiles.WATER) { col = 0x3A78C2; break; }
-                    int depth = Math.min(4, sy - Math.max(0, y - 8));
-                    col = shade(tileColor(t), 1.0 - depth * 0.12);
-                    break;
-                }
+                int t = world.getTile(ox + i, oy + j);
+                int col = t == Tiles.AIR ? 0x141C18 : tileColor(t);
+                if (night > 4 && t != Tiles.TORCH && t != Tiles.LAVA) col = shade(col, 1.0 - night / 100.0);
                 img.setRGB(i, j, col);
             }
         }

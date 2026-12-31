@@ -7,7 +7,7 @@ import openworld.util.MathUtil;
 
 import java.io.Serializable;
 
-/** A dropped item entity that bounces, floats and magnetizes toward the player. */
+/** A dropped item that drifts, collides with obstacles and magnetizes toward the player. */
 public final class DroppedItem implements Serializable {
     private static final long serialVersionUID = 1L;
     public double x, y, vx, vy;
@@ -27,39 +27,36 @@ public final class DroppedItem implements Serializable {
     public void update(double dt, World world) {
         if (dead || stack.isEmpty()) { dead = true; return; }
         age += dt;
+        if (age > 120) { dead = true; return; }
         bob += dt * 4;
         Player p = world.player;
-        double dx = p.x - x, dy = (p.y - 0.8) - y;
+        double dx = p.x - x, dy = p.y - y;
         double dist = Math.hypot(dx, dy);
-        if (age > 0.35 && !p.dead && dist < 3.0) {
-            double pull = 16 * dt;
+        if (age > 0.30 && !p.dead && dist < 3.0) {
+            double pull = 18 * dt;
             vx += (dx / Math.max(0.1, dist)) * pull;
             vy += (dy / Math.max(0.1, dist)) * pull;
         } else {
-            vy += 22 * dt;
-            vx *= 0.90;
+            double damp = Math.pow(0.86, dt * 60);
+            vx *= damp;
+            vy *= damp;
         }
         vx = MathUtil.clamp(vx, -12, 12);
-        vy = MathUtil.clamp(vy, -15, 15);
+        vy = MathUtil.clamp(vy, -12, 12);
 
-        // Simple tile collision
         double nx = x + vx * dt;
-        int tx = (int) Math.floor(nx);
-        if (!Tiles.isSolid(world.getTile(tx, (int) Math.floor(y)))) x = nx;
+        int ty = (int) Math.floor(y);
+        int hitX = (int) Math.floor(nx + Math.signum(vx) * 0.16);
+        if (!Tiles.isSolid(world.getTile(hitX, ty))) x = nx;
         else vx = -vx * 0.3;
 
         double ny = y + vy * dt;
-        int ty = (int) Math.floor(ny - 0.08);
-        if (!openworld.core.Tiles.isSolid(world.getTile((int) Math.floor(x), ty))) {
-            y = ny;
-        } else {
-            y = ty;
-            vy = Math.abs(vy) > 1.5 ? -vy * 0.28 : 0;
-            vx *= 0.7;
-        }
-        if (y > World.HEIGHT + 10) dead = true;
+        int tx = (int) Math.floor(x);
+        int hitY = (int) Math.floor(ny + Math.signum(vy) * 0.16);
+        if (!Tiles.isSolid(world.getTile(tx, hitY))) y = ny;
+        else vy = -vy * 0.3;
 
-        if (age > 0.4 && !p.dead && dist < 0.95) {
+        if (age > 0.35 && !p.dead && dist < 0.95) {
             int left = p.inventory.addItem(stack.itemId, stack.count);
             if (left < stack.count) {
                 world.onPickup(stack.itemId, stack.count - left);

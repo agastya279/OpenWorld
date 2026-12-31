@@ -8,6 +8,7 @@ import openworld.entity.Particle;
 import openworld.entity.Player;
 import openworld.entity.Projectile;
 import openworld.util.MathUtil;
+import openworld.world.Biome;
 import openworld.world.WorldGenerator;
 
 import java.io.Serializable;
@@ -17,11 +18,11 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
-/** A live world: chunks, entities, day/night cycle, mining, building and RPG progression. */
+/** A live top-down world: chunks, entities, day/night cycle, mining, building and RPG progression. */
 public final class World implements Serializable {
-    private static final long serialVersionUID = 1L;
-    public static final int HEIGHT = 128;
-    public static final double DAY_LENGTH = 600.0; // seconds per full day
+    private static final long serialVersionUID = 2L;
+    public static final int HEIGHT = 128; // kept for save-format and minimap compatibility
+    public static final double DAY_LENGTH = 600.0;
 
     public String name;
     public final long seed;
@@ -29,8 +30,8 @@ public final class World implements Serializable {
     public final transient WorldGenerator generator;
     public final Player player = new Player();
     public final QuestBook quests = new QuestBook();
-    public final Map<Integer, Chunk> chunks = new HashMap<>();
-    public final Map<Integer, Map<Integer, Integer>> edits = new HashMap<>();
+    public final Map<Long, Chunk> chunks = new HashMap<>();
+    public final Map<Long, Map<Integer, Integer>> edits = new HashMap<>();
 
     public final List<Mob> mobs = new ArrayList<>();
     public final List<DroppedItem> drops = new ArrayList<>();
@@ -38,7 +39,7 @@ public final class World implements Serializable {
     public final List<Particle> particles = new ArrayList<>();
     public final List<String> notifications = new ArrayList<>();
 
-    public double time = 0.12; // 0 = dawn, 0.25 = noon, 0.5 = dusk, 0.75 = midnight
+    public double time = 0.12;
     public int day = 1;
     public int tick = 0;
     public boolean gameOver = false;
@@ -55,13 +56,9 @@ public final class World implements Serializable {
         spawnPlayer();
     }
 
-    /** Re-attaches transient services after deserialization. */
-    public void restore() {
-        // generator is recreated lazily via ensureGenerator()
-    }
+    public void restore() { /* generator is recreated lazily via gen() */ }
 
     private WorldGenerator gen() {
-        // generator is transient to keep saves compact; seed is enough to rebuild it.
         return generator != null ? generator : new WorldGenerator(seed);
     }
 
@@ -69,19 +66,30 @@ public final class World implements Serializable {
         void onEvent(String type, double x, double y, int value);
     }
 
+    public static long chunkKey(int cx, int cy) {
+        return (((long) cx) << 32) ^ (cy & 0xffffffffL);
+    }
+
     public void spawnPlayer() {
-        int sx = 0;
-        int best = gen().surfaceHeight(sx);
-        for (int x = -24; x <= 24; x++) {
-            int h = gen().surfaceHeight(x);
-            if (h > best && h > WorldGenerator.SEA_LEVEL + 2 && Math.abs(x) < 12) {
-                best = h; sx = x;
+        for (int r = 0; r < 64; r++) {
+            for (int dy = -r; dy <= r; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) != r) continue;
+                    int x = dx, y = dy;
+                    int t = getTile(x, y);
+                    if (t == Tiles.GRASS || t == Tiles.SAND || t == Tiles.DIRT
+                            || t == Tiles.SNOW || t == Tiles.COBBLESTONE) {
+                        player.spawnAt(x, y);
+                        player.flying = mode.flight;
+                        player.inventory.setCraftingTableNearby(false);
+                        giveStarterKit();
+                        return;
+                    }
+                }
             }
         }
-        for (int y = best - 4; y <= best; y++) setTile(sx, y, Tiles.AIR, false);
-        player.spawnAt(sx, best);
+        player.spawnAt(0, 0);
         player.flying = mode.flight;
-        player.inventory.setCraftingTableNearby(false);
         giveStarterKit();
     }
 
@@ -106,65 +114,60 @@ public final class World implements Serializable {
         }
     }
 
-    public Chunk chunk(int cx) {
-        Chunk c = chunks.get(cx);
+    public Chunk chunk(int cx, int cy) {
+        long key = chunkKey(cx, cy);
+        Chunk c = chunks.get(key);
         if (c != null) return c;
-        c = gen().generate(cx, HEIGHT);
-        Map<Integer, Integer> delta = edits.get(cx);
+        c = gen().generate(cx, cy);
+        Map<Integer, Integer> delta = edits.get(key);
         if (delta != null) {
             for (Map.Entry<Integer, Integer> e : delta.entrySet()) {
                 c.tiles[e.getKey()] = e.getValue();
             }
         }
-        chunks.put(cx, c);
-        if (chunks.size() > 220) trimChunks();
+        chunks.put(key, c);
+        if (chunks.size() > 80) trimChunks();
         return c;
     }
 
     private void trimChunks() {
         int pcx = Math.floorDiv((int) Math.floor(player.x), Chunk.SIZE);
-        Iterator<Map.Entry<Integer, Chunk>> it = chunks.entrySet().iterator();
-        while (it.hasNext() && chunks.size() > 180) {
-            Map.Entry<Integer, Chunk> e = it.next();
-            if (Math.abs(e.getKey() - pcx) > 5) it.remove();
+        int pcy = Math.floorDiv((int) Math.floor(player.y), Chunk.SIZE);
+        Iterator<Map.Entry<Long, Chunk>> it = chunks.entrySet().iterator();
+        while (it.hasNext() && chunks.size() > 49) {
+            Map.Entry<Long, Chunk> e = it.next();
+            Chunk c = e.getValue();
+            if (Math.abs(c.cx - pcx) > 3 || Math.abs(c.cy - pcy) > 3) it.remove();
         }
     }
 
     public int getTile(int x, int y) {
-        if (y < 0 || y >= HEIGHT) return Tiles.AIR;
+        if (x < -500000 || x > 500000 || y < -500000 || y > 500000) return Tiles.AIR;
         int cx = Math.floorDiv(x, Chunk.SIZE);
-        int lx = x - cx * Chunk.SIZE;
-        return chunk(cx).tiles[y * Chunk.SIZE + lx];
+        int cy = Math.floorDiv(y, Chunk.SIZE);
+        return chunk(cx, cy).tiles[(y - cy * Chunk.SIZE) * Chunk.SIZE + (x - cx * Chunk.SIZE)];
     }
 
     public void setTile(int x, int y, int tile, boolean record) {
-        if (y < 0 || y >= HEIGHT) return;
+        if (x < -500000 || x > 500000 || y < -500000 || y > 500000) return;
         int cx = Math.floorDiv(x, Chunk.SIZE);
-        int lx = x - cx * Chunk.SIZE;
-        int idx = y * Chunk.SIZE + lx;
-        chunk(cx).tiles[idx] = tile;
-        if (record) {
-            edits.computeIfAbsent(cx, k -> new HashMap<>()).put(idx, tile);
-        }
+        int cy = Math.floorDiv(y, Chunk.SIZE);
+        long key = chunkKey(cx, cy);
+        int idx = (y - cy * Chunk.SIZE) * Chunk.SIZE + (x - cx * Chunk.SIZE);
+        chunk(cx, cy).tiles[idx] = tile;
+        if (record) edits.computeIfAbsent(key, k -> new HashMap<>()).put(idx, tile);
     }
 
     public boolean isSolid(int x, int y) { return Tiles.isSolid(getTile(x, y)); }
 
-    public int surfaceY(int x) {
-        for (int y = 0; y < HEIGHT; y++) {
-            if (Tiles.isOpaque(getTile(x, y))) return y;
-        }
-        return HEIGHT - 1;
-    }
+    public Biome biomeAt(int x, int y) { return gen().biomeAt(x, y); }
 
+    /** True when the tile is not covered by a canopy or wall. */
     public boolean skyExposed(int x, int y) {
-        for (int yy = Math.max(0, y - 1); yy >= 0; yy--) {
-            if (Tiles.isOpaque(getTile(x, yy))) return false;
-        }
-        return true;
+        return !Tiles.isOpaque(getTile(x, y)) || Tiles.isGround(getTile(x, y));
     }
 
-    /** Smooth sunlight intensity in [0.08, 1]. */
+    /** Smooth sunlight intensity in [0.10, 1]. */
     public double skyBrightness() {
         double sun = Math.sin(time * Math.PI * 2);
         return MathUtil.clamp((sun + 0.22) / 0.85, 0.10, 1.0);
@@ -187,10 +190,7 @@ public final class World implements Serializable {
         if (time < prev) day++;
         player.inventory.setCraftingTableNearby(nearCraftingStation());
         player.update(dt, this, in);
-        if (player.dead && !mode.permadeath) {
-            // Death screen pauses simulation; Game handles respawn.
-            return;
-        }
+        if (player.dead && !mode.permadeath) return;
         for (Mob m : mobs) m.update(dt, this);
         mobs.removeIf(m -> m.dead);
         for (Projectile p : projectiles) p.update(dt, this);
@@ -211,7 +211,10 @@ public final class World implements Serializable {
 
     private void streamChunks() {
         int pcx = Math.floorDiv((int) Math.floor(player.x), Chunk.SIZE);
-        for (int dx = -3; dx <= 3; dx++) chunk(pcx + dx);
+        int pcy = Math.floorDiv((int) Math.floor(player.y), Chunk.SIZE);
+        for (int dy = -2; dy <= 2; dy++) {
+            for (int dx = -2; dx <= 2; dx++) chunk(pcx + dx, pcy + dy);
+        }
     }
 
     private void trySpawnMobs() {
@@ -219,43 +222,36 @@ public final class World implements Serializable {
         for (Mob m : mobs) {
             if (m.type.hostile) hostile++; else passive++;
         }
-        int px = (int) Math.floor(player.x);
-        int spawnX = px + (int) ((MathUtil.rand2(tick, 1, seed) * 2 - 1) * 34);
-        if (Math.abs(spawnX - px) < 13) return;
-        int surface = gen().surfaceHeight(spawnX);
+        double angle = MathUtil.rand2(tick, 1, seed) * Math.PI * 2;
+        double radius = 15 + MathUtil.rand2(tick, 2, seed) * 20;
+        int sx = (int) Math.floor(player.x + Math.cos(angle) * radius);
+        int sy = (int) Math.floor(player.y + Math.sin(angle) * radius);
+        int ground = getTile(sx, sy);
+        if (!Tiles.isGround(ground) || Tiles.isLiquid(ground)) return;
+        Biome b = biomeAt(sx, sy);
         boolean dark = !isDaylight() || skyBrightness() < 0.35;
-        boolean cave = false;
-        int spawnY = surface;
-        if (mode.hostileMobs && dark && MathUtil.rand2(tick, 2, seed) < 0.35) {
-            spawnY = 58 + (int) (MathUtil.rand2(tick, 3, seed) * 55);
-            cave = !skyExposed(spawnX, spawnY);
-            if (!cave) return;
-        }
-        if (spawnY <= 1 || spawnY >= HEIGHT - 3) return;
-        int below = getTile(spawnX, spawnY);
-        if (!Tiles.isSolid(below) || below == Tiles.WATER || below == Tiles.LAVA) return;
-        if (getTile(spawnX, spawnY - 1) != Tiles.AIR || getTile(spawnX, spawnY - 2) != Tiles.AIR) return;
+        boolean shaded = !skyExposed(sx, sy);
 
         MobType type;
-        if (mode.hostileMobs && (cave || dark) && hostile < 14) {
+        if (mode.hostileMobs && (dark || shaded) && hostile < 14) {
             double r = MathUtil.rand2(tick, 4, seed);
             type = r < 0.40 ? MobType.ZOMBIE
                     : r < 0.65 ? MobType.SKELETON
                     : r < 0.86 ? MobType.SLIME : MobType.BOOMER;
-            if (!cave && isDaylight()) return;
-        } else if (!cave && passive < 10 && Tiles.isSolid(below)) {
+            if (isDaylight() && !shaded) return;
+        } else if (!dark && passive < 10) {
             double r = MathUtil.rand2(tick, 5, seed);
             type = r < 0.30 ? MobType.PIG : r < 0.58 ? MobType.COW
                     : r < 0.82 ? MobType.SHEEP : MobType.CHICKEN;
-            if (below == Tiles.SAND || below == Tiles.STONE || below == Tiles.SNOW) return;
+            if (ground == Tiles.SAND || ground == Tiles.STONE || ground == Tiles.SNOW) return;
         } else return;
-        mobs.add(new Mob(type, spawnX + 0.5, spawnY));
+        mobs.add(new Mob(type, sx + 0.5, sy + 0.5));
     }
 
     public boolean nearCraftingStation() {
         int px = (int) Math.floor(player.x), py = (int) Math.floor(player.y);
-        for (int y = py - 3; y <= py + 1; y++) {
-            for (int x = px - 2; x <= px + 2; x++) {
+        for (int y = py - 4; y <= py + 4; y++) {
+            for (int x = px - 4; x <= px + 4; x++) {
                 int t = getTile(x, y);
                 if (t == Tiles.CRAFTING_TABLE || t == Tiles.FURNACE) return true;
             }
@@ -265,7 +261,6 @@ public final class World implements Serializable {
 
     /** Called by the game when a held tool finishes breaking a block. */
     public boolean breakTile(int x, int y, boolean force) {
-        if (y < 1 || y >= HEIGHT - 1) return false;
         int tile = getTile(x, y);
         Tile def = Tiles.get(tile);
         if (!def.isBreakable() || def.liquid) return false;
@@ -305,20 +300,19 @@ public final class World implements Serializable {
     }
 
     public boolean placeTile(int x, int y, int tile, boolean force) {
-        if (y < 1 || y >= HEIGHT - 1) return false;
         Tile def = Tiles.get(tile);
         if (def.id == Tiles.AIR) return false;
         int existing = getTile(x, y);
         if (existing != Tiles.AIR && existing != Tiles.WATER && existing != Tiles.TALL_GRASS
                 && existing != Tiles.FLOWER) return false;
-        boolean hasSupport = def.id == Tiles.TORCH
-                ? (Tiles.isSolid(getTile(x, y + 1)) || Tiles.isSolid(getTile(x - 1, y))
-                   || Tiles.isSolid(getTile(x + 1, y)) || Tiles.isSolid(getTile(x, y - 1)))
-                : (Tiles.isSolid(getTile(x, y + 1)) || Tiles.isSolid(getTile(x - 1, y))
-                   || Tiles.isSolid(getTile(x + 1, y)) || Tiles.isSolid(getTile(x, y - 1))
-                   || Tiles.isLiquid(getTile(x, y + 1)));
-        if (!force && !hasSupport) return false;
-        if (def.solid) {
+        if (!force && !Tiles.isSolid(tile)) {
+            boolean hasSupport = Tiles.isSolid(getTile(x, y + 1)) || Tiles.isSolid(getTile(x - 1, y))
+                    || Tiles.isSolid(getTile(x + 1, y)) || Tiles.isSolid(getTile(x, y - 1))
+                    || Tiles.isGround(getTile(x, y + 1)) || Tiles.isGround(getTile(x - 1, y))
+                    || Tiles.isGround(getTile(x + 1, y)) || Tiles.isGround(getTile(x, y - 1));
+            if (!hasSupport) return false;
+        }
+        if (Tiles.isSolid(tile)) {
             Entity p = player;
             if (x + 1 > p.left() && x < p.right() && y + 1 > p.top() && y < p.bottom()) return false;
             for (Mob m : mobs) {
@@ -334,7 +328,8 @@ public final class World implements Serializable {
 
     public void spawnDropAt(double x, double y, ItemStack stack) {
         drops.add(new DroppedItem(x, y, stack,
-                (MathUtil.rand2(tick, (int) (x * 7), 43) - 0.5) * 2, -2.5));
+                (MathUtil.rand2(tick, (int) (x * 7), 43) - 0.5) * 2,
+                (MathUtil.rand2(tick, (int) (y * 7), 47) - 0.5) * 2));
     }
 
     public void spawnArrow(double x, double y, double vx, double vy, double damage, boolean fromPlayer) {
@@ -345,8 +340,8 @@ public final class World implements Serializable {
         for (int i = 0; i < count; i++) {
             double a = MathUtil.rand2(tick, i, (long) (x * 31 + y)) * Math.PI * 2;
             double sp = 1 + MathUtil.rand2(tick, i, 88) * 3.5;
-            particles.add(new Particle(x, y, Math.cos(a) * sp, -1 - Math.abs(Math.sin(a)) * sp,
-                    0.45 + MathUtil.rand2(tick, i, 91) * 0.4,
+            particles.add(new Particle(x, y, Math.cos(a) * sp, Math.sin(a) * sp,
+                    0.35 + MathUtil.rand2(tick, i, 91) * 0.35,
                     color, 0.08 + MathUtil.rand2(tick, i, 93) * 0.10));
         }
         if (particles.size() > 300) particles.subList(0, particles.size() - 300).clear();
@@ -357,8 +352,7 @@ public final class World implements Serializable {
         for (int dy = -r; dy <= r; dy++) {
             for (int dx = -r; dx <= r; dx++) {
                 int tx = (int) Math.floor(x) + dx, ty = (int) Math.floor(y) + dy;
-                double dist = Math.hypot(dx, dy);
-                if (dist > radius) continue;
+                if (Math.hypot(dx, dy) > radius) continue;
                 int t = getTile(tx, ty);
                 if (t != Tiles.AIR && t != Tiles.BEDROCK && t != Tiles.OBSIDIAN
                         && t != Tiles.WATER && Tiles.get(t).isBreakable()) {
@@ -367,11 +361,12 @@ public final class World implements Serializable {
             }
         }
         particles(x, y, 35, 0xFFB23B);
-        if (Math.hypot(player.x - x, player.y - y) < radius + 2) {
-            double d = Math.max(1, Math.hypot(player.x - x, player.y - y));
+        double dp = Math.hypot(player.x - x, player.y - y);
+        if (dp < radius + 2) {
+            double d = Math.max(0.1, dp);
             damagePlayer(power * (1 - d / (radius + 2.5)), "Boomer");
-            player.vx += Math.signum(player.x - x) * 7;
-            player.vy -= 6;
+            player.vx += (player.x - x) / d * 7;
+            player.vy += (player.y - y) / d * 7;
         }
         for (Mob m : mobs) {
             double d = Math.hypot(m.x - x, m.y - y);
@@ -397,14 +392,12 @@ public final class World implements Serializable {
         player.hunger = 20;
         player.vx = player.vy = 0;
         player.flying = mode.flight;
-        int sx = player.spawnX;
-        int surface = surfaceY(sx);
-        if (surface <= 2 || getTile(sx, surface) == Tiles.WATER || getTile(sx, surface) == Tiles.LAVA) {
-            sx += 8;
-            surface = surfaceY(sx);
+        int sx = player.spawnX, sy = player.spawnY;
+        for (int r = 0; r < 24; r++) {
+            int tx = sx + r, ty = sy;
+            if (Tiles.isGround(getTile(tx, ty))) { sx = tx; sy = ty; break; }
         }
-        for (int y = surface - 3; y <= surface; y++) if (y > 0) setTile(sx, y, Tiles.AIR, false);
-        player.spawnAt(sx, surface);
+        player.spawnAt(sx, sy);
     }
 
     public void onMobKilled(Mob m) {

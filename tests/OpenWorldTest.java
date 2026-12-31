@@ -82,68 +82,63 @@ public final class OpenWorldTest {
         WorldGenerator g1 = new WorldGenerator(12345);
         WorldGenerator g2 = new WorldGenerator(12345);
         WorldGenerator g3 = new WorldGenerator(54321);
-        openworld.core.Chunk a = g1.generate(0, World.HEIGHT);
-        openworld.core.Chunk b = g2.generate(0, World.HEIGHT);
-        openworld.core.Chunk c = g3.generate(0, World.HEIGHT);
+        openworld.core.Chunk a = g1.generate(0, 0);
+        openworld.core.Chunk b = g2.generate(0, 0);
+        openworld.core.Chunk c = g3.generate(0, 0);
         check(java.util.Arrays.equals(a.tiles, b.tiles), "same seed produces identical chunks");
         check(!java.util.Arrays.equals(a.tiles, c.tiles), "different seeds produce different chunks");
-        check(g1.generate(2, World.HEIGHT).cx == 2, "chunk coordinates");
+        openworld.core.Chunk far = g1.generate(2, -3);
+        check(far.cx == 2 && far.cy == -3, "2-D chunk coordinates");
 
         Set<Biome> biomes = new HashSet<>();
-        boolean water = false, coal = false, iron = false, gold = false, diamond = false, wood = false, cave = false;
-        for (int x = -400; x < 400; x++) {
-            biomes.add(g1.biomeAt(x));
-            int surface = g1.surfaceHeight(x);
-            int chunkTile = g1.generate(Math.floorDiv(x, openworld.core.Chunk.SIZE), World.HEIGHT)
-                    .get(Math.floorMod(x, openworld.core.Chunk.SIZE), surface, World.HEIGHT);
-            for (int wy = surface + 1; wy <= WorldGenerator.SEA_LEVEL; wy++) {
-                if (g1.generate(Math.floorDiv(x, openworld.core.Chunk.SIZE), World.HEIGHT)
-                        .get(Math.floorMod(x, openworld.core.Chunk.SIZE), wy, World.HEIGHT) == Tiles.WATER) {
-                    water = true;
-                    break;
-                }
-            }
+        boolean water = false, coal = false, iron = false, gold = false, diamond = false, wood = false;
+        for (int y = -300; y < 300; y += 12) {
+            for (int x = -300; x < 300; x += 12) biomes.add(g1.biomeAt(x, y));
         }
-        // Scan a wide region of generated chunks for underground features
-        for (int cx = -4; cx <= 4; cx++) {
-            openworld.core.Chunk ch = g1.generate(cx, World.HEIGHT);
-            for (int y = 1; y < World.HEIGHT - 1; y++) {
-                for (int lx = 0; lx < openworld.core.Chunk.SIZE; lx++) {
-                    int t = ch.tiles[y * openworld.core.Chunk.SIZE + lx];
+        for (int cy = -4; cy <= 4; cy++) {
+            for (int cx = -4; cx <= 4; cx++) {
+                openworld.core.Chunk ch = g1.generate(cx, cy);
+                for (int t : ch.tiles) {
+                    if (t == Tiles.WATER) water = true;
                     if (t == Tiles.COAL_ORE) coal = true;
                     if (t == Tiles.IRON_ORE) iron = true;
                     if (t == Tiles.GOLD_ORE) gold = true;
                     if (t == Tiles.DIAMOND_ORE) diamond = true;
                     if (t == Tiles.WOOD) wood = true;
-                    if (t == Tiles.AIR && y > 65 && y < 115) cave = true;
                 }
             }
         }
         check(biomes.size() >= 5, "at least 5 distinct biomes (got " + biomes.size() + ")");
-        check(water, "ocean water generated");
+        check(water, "water generated");
         check(wood, "trees generated");
         check(coal && iron && gold && diamond, "all four ore types generated: "
                 + coal + "," + iron + "," + gold + "," + diamond);
-        check(cave, "underground caves generated");
+        check(!Tiles.isSolid(Tiles.GRASS) && Tiles.isGround(Tiles.GRASS), "grass is walkable");
+        check(Tiles.isSolid(Tiles.WOOD) && Tiles.isSolid(Tiles.IRON_ORE), "trees and ores are obstacles");
     }
 
     private static void testPhysics() {
-        System.out.println("Entity physics...");
+        System.out.println("Top-down entity physics...");
         World w = new World("physics", 42, GameMode.SURVIVAL);
-        for (int x = 0; x <= 12; x++) {
-            for (int y = 70; y < 74; y++) w.setTile(x, y, Tiles.STONE, false);
-            for (int y = 55; y < 70; y++) w.setTile(x, y, Tiles.AIR, false);
+        for (int y = 50; y <= 66; y++) {
+            for (int x = 0; x <= 12; x++) w.setTile(x, y, Tiles.GRASS, false);
         }
-        for (int y = 60; y <= 70; y++) w.setTile(8, y, Tiles.STONE, false);
+        for (int y = 50; y <= 66; y++) w.setTile(8, y, Tiles.WOOD, false);
         w.player.spawnAt(4, 58);
         InputState in = new InputState();
+
+        // No gravity: idle player stays put on the overhead map.
         for (int i = 0; i < 120; i++) w.update(STEP, in);
-        check(w.player.onGround, "player lands on solid ground");
-        check(Math.abs(w.player.y - 70) < 0.05, "feet rest on top of floor (y=" + w.player.y + ")");
+        check(Math.abs(w.player.y - 58.5) < 0.05, "no gravity in overhead view (y=" + w.player.y + ")");
+
+        in.down = true;
+        for (int i = 0; i < 40; i++) w.update(STEP, in);
+        check(w.player.y > 59.5, "player moves south on ground (y=" + w.player.y + ")");
+        in.down = false;
 
         in.right = true;
         for (int i = 0; i < 180; i++) w.update(STEP, in);
-        check(w.player.x < 8.0, "wall blocks horizontal movement (x=" + w.player.x + ")");
+        check(w.player.x < 8.0, "obstacle blocks horizontal movement (x=" + w.player.x + ")");
 
         World creative = new World("creative", 42, GameMode.CREATIVE);
         double hp = creative.player.health;
@@ -285,13 +280,12 @@ public final class OpenWorldTest {
     private static void testCombat() {
         System.out.println("Combat, mobs and explosions...");
         World w = new World("combat", 11, GameMode.SURVIVAL);
-        for (int x = -4; x <= 6; x++) {
-            for (int y = 70; y < 74; y++) w.setTile(x, y, Tiles.STONE, false);
-            for (int y = 62; y < 70; y++) w.setTile(x, y, Tiles.AIR, false);
+        for (int y = 60; y <= 80; y++) {
+            for (int x = -6; x <= 8; x++) w.setTile(x, y, Tiles.GRASS, false);
         }
         w.player.spawnAt(0, 70);
         w.player.flying = false;
-        Mob zombie = new Mob(MobType.ZOMBIE, 2.0, 70);
+        Mob zombie = new Mob(MobType.ZOMBIE, 2.0, 70.5);
         w.mobs.add(zombie);
         double hp = w.player.health;
         InputState idle = new InputState();
@@ -313,19 +307,18 @@ public final class OpenWorldTest {
     private static void testRendering() {
         System.out.println("Renderer & UI smoke test...");
         World w = new World("render", 314, GameMode.SURVIVAL);
-        int sy = w.surfaceY(0);
-        w.player.spawnAt(0, sy);
-        w.mobs.add(new Mob(MobType.PIG, 2.5, sy));
-        w.mobs.add(new Mob(MobType.ZOMBIE, -3.5, sy));
-        w.spawnDropAt(1.5, sy - 1, new ItemStack(Items.APPLE, 2));
-        w.spawnArrow(0, sy - 1, 10, -2, 3, true);
-        w.particles(0, sy - 1, 6, 0xFFAA33);
+        int sy = (int) Math.floor(w.player.y);
+        w.mobs.add(new Mob(MobType.PIG, w.player.x + 2.5, sy + 0.5));
+        w.mobs.add(new Mob(MobType.ZOMBIE, w.player.x - 3.5, sy + 0.5));
+        w.spawnDropAt(w.player.x + 1.5, sy - 1, new ItemStack(Items.APPLE, 2));
+        w.spawnArrow(w.player.x, sy, 10, -2, 3, true);
+        w.particles(w.player.x, sy - 1, 6, 0xFFAA33);
 
         openworld.render.Renderer renderer = new openworld.render.Renderer();
         openworld.render.Hud hud = new openworld.render.Hud(renderer);
         openworld.render.RenderState st = new openworld.render.RenderState();
         st.camX = w.player.x - 12;
-        st.camY = w.player.y - 10;
+        st.camY = w.player.y - 9;
         st.mouseX = 400;
         st.mouseY = 300;
         st.hoverX = (int) w.player.x;

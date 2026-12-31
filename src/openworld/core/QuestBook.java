@@ -15,7 +15,7 @@ public final class QuestBook implements Serializable {
                 40, Items.STONE_PICKAXE, 1));
         add(new Quest("pickaxe", "Toolmaker", "Craft any Pickaxe", "craft_pickaxe", 1, 25, Items.BREAD, 4));
         add(new Quest("build", "Architect", "Place 25 blocks", "place", 25, 50, Items.PLANKS, 16));
-        add(new Quest("deep", "Deep Delver", "Descend to depth 85", "depth", 45, 80, Items.IRON_INGOT, 4));
+        add(new Quest("deep", "Pathfinder", "Explore 45 tiles from the world origin", "explore", 45, 80, Items.IRON_INGOT, 4));
         add(new Quest("hunt", "Night Hunter", "Defeat 4 hostile mobs", "kills", 4, 100, Items.IRON_SWORD, 1));
         add(new Quest("diamond", "Shiny!", "Mine a Diamond Ore", "mine_diamond", 1, 150, Items.DIAMOND, 1));
         add(new Quest("level", "Seasoned Adventurer", "Reach level 5", "level", 5, 200, Items.GOLDEN_APPLE, 1));
@@ -34,8 +34,10 @@ public final class QuestBook implements Serializable {
     public void update(World world) {
         for (Quest q : quests) {
             if (q.isComplete()) continue;
-            if (q.metric.equals("depth")) {
-                q.progress = Math.max(q.progress, Math.min(q.target, (int) Math.max(0, world.player.y - 40)));
+            if (q.metric.equals("explore") || q.metric.equals("depth")) {
+                // Top-down exploration: radial distance travelled from the world origin.
+                int dist = (int) Math.floor(Math.hypot(world.player.x, world.player.y));
+                q.progress = Math.max(q.progress, Math.min(q.target, dist));
             } else if (q.metric.equals("level")) {
                 q.progress = Math.max(q.progress, Math.min(q.target, world.player.level));
             }
@@ -46,8 +48,15 @@ public final class QuestBook implements Serializable {
         if (!q.isComplete() || q.claimed) return false;
         q.claimed = true;
         world.player.addXP(q.rewardXP);
-        world.player.inventory.addItem(q.rewardItem, q.rewardCount);
-        world.notify("Quest complete: " + q.title + " (+" + q.rewardXP + " XP)");
+        int left = world.player.inventory.addItem(q.rewardItem, q.rewardCount);
+        String extra = "";
+        if (left > 0) {
+            // Never destroy quest rewards when the backpack is full: drop overflow at the player's feet.
+            world.spawnDropAt(world.player.x, world.player.y,
+                    new ItemStack(q.rewardItem, left));
+            extra = " (" + left + " dropped at your feet — backpack full)";
+        }
+        world.notify("Quest complete: " + q.title + " (+" + q.rewardXP + " XP)" + extra);
         return true;
     }
 

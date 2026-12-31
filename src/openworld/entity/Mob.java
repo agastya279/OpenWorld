@@ -6,7 +6,7 @@ import openworld.util.MathUtil;
 
 import java.io.Serializable;
 
-/** Autonomous passive and hostile mobs with simple chase/wander/flee AI. */
+/** Autonomous passive and hostile mobs with top-down chase/wander/flee AI. */
 public final class Mob extends Entity implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -14,6 +14,7 @@ public final class Mob extends Entity implements Serializable {
     public double health;
     public double wanderTimer = 0;
     public double wanderDir = 1;
+    public double wanderDirY = 0;
     public double attackCooldown = 0;
     public double hurtFlash = 0;
     public double fuse = -1;
@@ -25,7 +26,7 @@ public final class Mob extends Entity implements Serializable {
         this.x = x;
         this.y = y;
         this.width = type.width;
-        this.height = type.height;
+        this.height = Math.min(type.width, type.height);
         this.health = type.maxHealth;
         this.facing = MathUtil.rand2((int) x, (int) y, 991) < 0.5 ? -1 : 1;
     }
@@ -39,64 +40,66 @@ public final class Mob extends Entity implements Serializable {
         Player p = world.player;
         double dx = p.x - x;
         double dy = p.y - y;
-        double dist = Math.hypot(dx, dy);
+        double dist = Math.max(0.001, Math.hypot(dx, dy));
         boolean sees = !p.dead && dist < type.detectRange;
+        double ux = dx / dist, uy = dy / dist;
 
-        double moveDir = 0;
-        boolean jump = false;
-
+        double mx = 0, my = 0;
         if (type.hostile && sees) {
             facing = dx >= 0 ? 1 : -1;
-            if (type == MobType.BOOMER && dist < 3.0) {
-                moveDir = 0;
+            facingY = dy >= 0 ? 1 : -1;
+            if (type == MobType.BOOMER && dist < 2.8) {
                 if (fuse < 0) fuse = 1.1;
             } else {
                 fuse = -1;
-                if (Math.abs(dx) > (type == MobType.SKELETON ? 4.0 : 0.9)) {
-                    moveDir = Math.signum(dx);
+                if (type == MobType.SKELETON) {
+                    if (dist > 5.0) { mx = ux; my = uy; }
+                    else if (dist < 3.0) { mx = -ux; my = -uy; }
+                    if (dist < 11 && attackCooldown <= 0) {
+                        attackCooldown = 2.0;
+                        world.spawnArrow(x, y, ux * 14, uy * 14, type.damage, false);
+                    }
+                } else {
+                    if (dist > 1.1) { mx = ux; my = uy; }
+                    if (dist < 1.45 && attackCooldown <= 0) {
+                        attackCooldown = 1.1;
+                        world.damagePlayer(type.damage, type.name);
+                        p.vx += ux * 4.5;
+                        p.vy += uy * 4.5;
+                        world.onMobAttack(this);
+                    }
                 }
-                if (type == MobType.SKELETON && dist < 11 && attackCooldown <= 0) {
-                    attackCooldown = 2.0;
-                    world.spawnArrow(x, y - height * 0.7,
-                            dx / Math.max(0.1, dist) * 14, -2.5, type.damage, false);
-                } else if (type != MobType.SKELETON && dist < 1.65 && Math.abs(dy) < 1.6
-                        && attackCooldown <= 0) {
-                    attackCooldown = 1.1;
-                    world.damagePlayer(type.damage, type.name);
-                    p.vx += Math.signum(dx) * 4;
-                    p.vy -= 3;
-                    world.onMobAttack(this);
-                }
-                if (dx * facing > 0 && onGround && MathUtil.rand2((int) x, world.tick, 31) < 0.05) jump = true;
             }
         } else if (fleeTimer > 0) {
-            moveDir = -facing;
-            if (onGround) jump = true;
+            mx = -ux;
+            my = -uy;
+            facing = mx >= 0 ? 1 : -1;
+            facingY = my >= 0 ? 1 : -1;
         } else {
             wanderTimer -= dt;
             if (wanderTimer <= 0) {
-                wanderTimer = 1.5 + MathUtil.rand2((int) x, world.tick, 17) * 3;
-                wanderDir = MathUtil.rand2((int) x, world.tick, 19) < 0.5 ? -1 : 1;
-                if (wanderDir != 0) facing = wanderDir > 0 ? 1 : -1;
+                wanderTimer = 1.4 + MathUtil.rand2((int) x, world.tick, 17) * 2.8;
+                double a = MathUtil.rand2((int) x, (int) y, world.tick + 19) * Math.PI * 2;
+                wanderDir = Math.cos(a);
+                wanderDirY = Math.sin(a);
+                if (Math.abs(wanderDir) > 0.2) facing = wanderDir > 0 ? 1 : -1;
+                if (Math.abs(wanderDirY) > 0.2) facingY = wanderDirY > 0 ? 1 : -1;
             }
-            if (wanderTimer > 0.4) moveDir = wanderDir;
+            if (wanderTimer > 0.4) { mx = wanderDir; my = wanderDirY; }
         }
 
-        if (type == MobType.SLIME && onGround && MathUtil.rand2((int) x, world.tick, 41) < 0.03) {
-            vy = -8;
-            onGround = false;
+        if (type == MobType.SLIME && MathUtil.rand2((int) x, world.tick, 41) < 0.015) {
+            vx += ux * 4;
+            vy += uy * 4;
         }
 
         double speed = (type.hostile && sees ? type.speed : type.speed * 0.55);
         if (inWater) speed *= 0.55;
-        vx += MathUtil.clamp(moveDir * speed - vx, -20 * dt, 20 * dt);
-        if (jump && onGround) {
-            vy = -8.5;
-            onGround = false;
-        }
+        vx += MathUtil.clamp(mx * speed - vx, -20 * dt, 20 * dt);
+        vy += MathUtil.clamp(my * speed - vy, -20 * dt, 20 * dt);
 
-        // Hostile mobs burn in direct daylight
-        if (type.hostile && type != MobType.SLIME && world.isDaylight() && world.skyExposed((int) x, (int) (y - 1))) {
+        // Hostile mobs burn in direct overhead daylight (unless under tree cover)
+        if (type.hostile && type != MobType.SLIME && world.isDaylight() && world.skyExposed((int) x, (int) y)) {
             burnTimer += dt;
             if (burnTimer >= 1.0) {
                 burnTimer = 0;
@@ -107,7 +110,7 @@ public final class Mob extends Entity implements Serializable {
         if (fuse >= 0) {
             fuse -= dt;
             if (fuse <= 0) {
-                world.explode(x, y - 0.8, 2.6, 8);
+                world.explode(x, y, 2.6, 8);
                 dead = true;
                 return;
             }
@@ -115,7 +118,7 @@ public final class Mob extends Entity implements Serializable {
 
         physics(dt, world);
 
-        if (Math.abs(x - p.x) > 110 || y > World.HEIGHT + 20) dead = true;
+        if (Math.hypot(x - p.x, y - p.y) > 110) dead = true;
     }
 
     public double damage(double amount, World world, Object attacker) {
@@ -139,7 +142,7 @@ public final class Mob extends Entity implements Serializable {
             int count = 1;
             if (id == Items.ARROW) count = 2;
             if (id == Items.WOOL || id == Items.FEATHER) count = 1 + (int) (MathUtil.rand2((int) x, (int) y, 555) * 2);
-            world.spawnDropAt(x, y - 0.5, new openworld.core.ItemStack(id, count));
+            world.spawnDropAt(x, y, new openworld.core.ItemStack(id, count));
         }
     }
 }

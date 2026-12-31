@@ -19,28 +19,35 @@ import java.util.Map;
 public final class TextureAtlas {
     public static final int TEX = 16;
     private final Map<Integer, BufferedImage> tiles = new HashMap<>();
+    private final Map<Integer, BufferedImage> tiles32 = new HashMap<>();
     private final Map<Integer, BufferedImage> icons = new HashMap<>();
+    private final Map<Long, BufferedImage> scaled = new HashMap<>();
 
     public TextureAtlas() {
-        for (Tile t : Tiles.all()) tiles.put(t.id, makeTile(t));
+        for (Tile t : Tiles.all()) {
+            BufferedImage img = makeTile(t);
+            tiles.put(t.id, img);
+            tiles32.put(t.id, scale(img, 32));
+        }
         for (Item i : Items.all().values()) icons.put(i.id, makeItem(i));
     }
 
     public BufferedImage tile(int id) { return tiles.getOrDefault(id, tiles.get(Tiles.AIR)); }
+    public BufferedImage tile32(int id) { return tiles32.getOrDefault(id, tiles32.get(Tiles.AIR)); }
     public BufferedImage icon(int id) { return icons.getOrDefault(id, new BufferedImage(TEX, TEX, BufferedImage.TYPE_INT_ARGB)); }
 
     public BufferedImage icon(int id, int size) {
-        BufferedImage src = icon(id);
-        BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = out.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        g.drawImage(src, 0, 0, size, size, null);
-        g.dispose();
+        long key = ((long) id << 16) | size;
+        BufferedImage cached = scaled.get(key);
+        if (cached != null) return cached;
+        BufferedImage out = scale(icon(id), size);
+        if (scaled.size() < 1200) scaled.put(key, out);
         return out;
     }
 
-    public BufferedImage icon(ItemStack stack, int size) {
-        BufferedImage src = icon(stack.itemId);
+    public BufferedImage icon(ItemStack stack, int size) { return icon(stack.itemId, size); }
+
+    private static BufferedImage scale(BufferedImage src, int size) {
         BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = out.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);

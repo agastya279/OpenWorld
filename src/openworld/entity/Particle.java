@@ -9,7 +9,7 @@ public final class Particle implements Serializable {
     public double life, maxLife;
     public int color;
     public double size;
-    public boolean gravity = true;
+    public boolean gravity = false;
 
     public Particle(double x, double y, double vx, double vy, double life, int color, double size) {
         this.x = x; this.y = y; this.vx = vx; this.vy = vy;
@@ -22,6 +22,8 @@ public final class Particle implements Serializable {
         if (gravity) vy += 18 * dt;
         x += vx * dt;
         y += vy * dt;
-        vx *= 0.97;
+        double damp = Math.pow(0.94, dt * 60);
+        vx *= damp;
+        vy *= damp;
     }
 }

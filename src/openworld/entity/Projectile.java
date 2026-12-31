@@ -22,9 +22,10 @@ public final class Projectile implements Serializable {
     public void update(double dt, World world) {
         if (dead) return;
         life -= dt;
-        vy += 14 * dt;
         x += vx * dt;
         y += vy * dt;
+        vx *= 0.996;
+        vy *= 0.996;
         int tx = (int) Math.floor(x), ty = (int) Math.floor(y);
         if (life <= 0 || Tiles.isSolid(world.getTile(tx, ty))) {
             dead = true;

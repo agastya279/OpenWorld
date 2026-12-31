@@ -31,7 +31,35 @@ public final class Inventory implements Serializable {
     }
 
     public void setCraftingTableNearby(boolean nearby) {
-        craftSize = nearby ? 3 : 2;
+        int newSize = nearby ? 3 : 2;
+        if (craftSize == newSize) return;
+        if (craftSize == 3 && newSize == 2) compactCraftGrid();
+        craftSize = newSize;
+    }
+
+    /**
+     * Shrinking from a 3x3 grid to 2x2 must never strand items in slots 4..8 (which a 2x2
+     * matcher and UI cannot see). Keep up to 4 stacks in craft[0..3], return extra stacks to
+     * the backpack, and park any overflow (only when the backpack is full) in craft[4..8].
+     */
+    private void compactCraftGrid() {
+        List<ItemStack> items = new ArrayList<>();
+        for (int i = 0; i < CRAFT_MAX; i++) {
+            if (!craft[i].isEmpty()) items.add(craft[i]);
+            craft[i] = ItemStack.empty();
+        }
+        int slot = 0;
+        for (ItemStack s : items) {
+            if (slot < 4) {
+                craft[slot++] = s;
+            } else {
+                int left = addItem(s.itemId, s.count);
+                if (left > 0) {
+                    while (slot < CRAFT_MAX && !craft[slot].isEmpty()) slot++;
+                    if (slot < CRAFT_MAX) craft[slot] = new ItemStack(s.itemId, left, s.durability);
+                }
+            }
+        }
     }
 
     /** Adds items into existing stacks first, then empty slots. Returns leftover count. */
@@ -59,6 +87,27 @@ public final class Inventory implements Serializable {
         int total = 0;
         for (ItemStack s : slots) if (!s.isEmpty() && s.itemId == itemId) total += s.count;
         return total;
+    }
+
+    /** How many more of itemId could be added to the backpack/hotbar via addItem without loss. */
+    public int spaceFor(int itemId) {
+        Item def = Items.get(itemId);
+        if (def == null || itemId <= 0) return 0;
+        int space = 0;
+        for (ItemStack s : slots) {
+            if (s == null || s.isEmpty()) space += def.maxStack;
+            else if (s.itemId == itemId && s.count < def.maxStack) space += def.maxStack - s.count;
+        }
+        return space;
+    }
+
+    public boolean canFit(int itemId, int count) { return spaceFor(itemId) >= count; }
+
+    /** True if stack is armor belonging in the given armor slot (0=helmet, 1=chest, 2=legs, 3=boots). */
+    public static boolean fitsArmorSlot(ItemStack stack, int slotIndex) {
+        if (stack == null || stack.isEmpty() || slotIndex < 0 || slotIndex >= 4) return false;
+        Item def = stack.item();
+        return def != null && def.isArmor() && armorIndex(def.armorSlot) == slotIndex;
     }
 
     public boolean consume(int itemId, int count) {

@@ -6,10 +6,14 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -40,8 +44,24 @@ public final class SaveManager {
         }
     }
 
+    /** Sanitizes a world name into a safe filename stem on Windows, macOS and Linux. */
     public static String safeName(String name) {
-        return name.replaceAll("[^A-Za-z0-9 _-]", "").trim().replaceAll("\\s+", "_");
+        String cleaned = (name == null ? "" : name)
+                .replaceAll("[^A-Za-z0-9 _()-]", "")
+                .trim()
+                .replaceAll("\\s+", " ");
+        cleaned = cleaned.replaceAll("[ .]+$", "");
+        if (cleaned.length() > 60) cleaned = cleaned.substring(0, 60).replaceAll("[ .]+$", "");
+        if (cleaned.isEmpty()) cleaned = "World";
+        String upper = cleaned.toUpperCase(Locale.ROOT);
+        if (isWindowsReserved(upper)) cleaned = cleaned + "_world";
+        return cleaned;
+    }
+
+    private static boolean isWindowsReserved(String upper) {
+        if (upper.equals("CON") || upper.equals("PRN") || upper.equals("AUX") || upper.equals("NUL")) return true;
+        if (upper.matches("COM[1-9]") || upper.matches("LPT[1-9]")) return true;
+        return false;
     }
 
     public static File fileFor(String name) {
@@ -51,7 +71,7 @@ public final class SaveManager {
     public static boolean exists(String name) { return fileFor(name).exists(); }
 
     public static String uniqueName(String desired) {
-        String base = desired.trim();
+        String base = (desired == null || desired.trim().isEmpty()) ? "New World" : desired.trim();
         if (!exists(base)) return base;
         int i = 2;
         while (exists(base + " (" + i + ")")) i++;
@@ -62,21 +82,46 @@ public final class SaveManager {
         directory.mkdirs();
         File file = fileFor(world.name);
         File tmp = new File(directory, file.getName() + ".tmp");
-        try (ObjectOutputStream out = new ObjectOutputStream(new GZIPOutputStream(new FileOutputStream(tmp)))) {
+        try (ObjectOutputStream out = new ObjectOutputStream(
+                new GZIPOutputStream(new FileOutputStream(tmp)))) {
             out.writeObject(new WorldInfo(world.name, world.mode.name(), world.seed,
                     world.player.level, world.day, System.currentTimeMillis(), world.gameOver));
             out.writeObject(world);
         }
-        if (file.exists() && !file.delete()) throw new IOException("Could not replace " + file);
-        if (!tmp.renameTo(file)) throw new IOException("Could not rename save to " + file);
+        try {
+            Files.move(tmp.toPath(), file.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException ex) {
+            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException ex) {
+            if (!tmp.renameTo(file)) {
+                throw new IOException("Could not replace save file " + file.getName(), ex);
+            }
+        }
     }
 
     public static World load(File file) throws IOException, ClassNotFoundException {
+        if (file == null || !file.isFile()) {
+            throw new IOException("Save file not found: " + (file == null ? "(null)" : file.getName()));
+        }
         try (ObjectInputStream in = new ObjectInputStream(new GZIPInputStream(new FileInputStream(file)))) {
-            in.readObject(); // header
+            Object header = in.readObject();
+            if (!(header instanceof WorldInfo)) {
+                throw new IOException("Not an OpenWorld! save file: " + file.getName());
+            }
             World world = (World) in.readObject();
+            if (world == null || world.player == null || world.mode == null) {
+                throw new IOException("Save file is incomplete or damaged: " + file.getName());
+            }
             world.restore();
             return world;
+        } catch (InvalidClassException e) {
+            throw new IOException("World '" + file.getName()
+                    + "' was saved by an older, incompatible version of OpenWorld! and cannot be loaded.", e);
+        } catch (ClassCastException | NegativeArraySizeException | IndexOutOfBoundsException e) {
+            throw new IOException("Save file '" + file.getName() + "' is corrupted or incompatible.", e);
+        } catch (java.io.StreamCorruptedException | java.io.EOFException e) {
+            throw new IOException("Save file '" + file.getName() + "' is truncated or corrupted.", e);
         }
     }
 
@@ -98,6 +143,6 @@ public final class SaveManager {
     }
 
     public static boolean delete(File file) {
-        return file.exists() && file.delete();
+        return file != null && (!file.exists() || file.delete());
     }
 }

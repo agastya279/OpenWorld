@@ -2,77 +2,66 @@ package openworld.entity;
 
 import openworld.core.Tiles;
 import openworld.core.World;
-import openworld.util.MathUtil;
 
 import java.io.Serializable;
 
-/** Base entity with AABB tile collision and gravity. Coordinates: x = center, y = feet. */
+/** Base entity with AABB tile collision in a top-down world. Coordinates: x, y = center. */
 public abstract class Entity implements Serializable {
     private static final long serialVersionUID = 1L;
 
     public double x, y, vx, vy;
-    public double width = 0.8, height = 1.8;
+    public double width = 0.68, height = 0.68;
     public boolean onGround, inWater, inLava, dead;
-    public int facing = 1;
+    public int facing = 1, facingY = 0;
     public double fallStartY;
     public boolean wasInAir;
 
     public double left() { return x - width / 2; }
     public double right() { return x + width / 2; }
-    public double top() { return y - height; }
-    public double bottom() { return y; }
+    public double top() { return y - height / 2; }
+    public double bottom() { return y + height / 2; }
 
     public boolean overlaps(Entity other) {
         return left() < other.right() && right() > other.left()
                 && top() < other.bottom() && bottom() > other.top();
     }
 
-    /** Applies gravity, buoyancy and axis-separated tile collision. */
+    /** Axis-separated AABB collision; no gravity in overhead view. */
     public void physics(double dt, World world) {
-        int feetTile = (int) Math.floor(y - 0.05);
-        int midTile = (int) Math.floor(y - height * 0.45);
-        inWater = Tiles.isLiquid(world.getTile((int) Math.floor(x), feetTile))
-                || Tiles.isLiquid(world.getTile((int) Math.floor(x), midTile));
-        inLava = world.getTile((int) Math.floor(x), feetTile) == Tiles.LAVA
-                || world.getTile((int) Math.floor(x), midTile) == Tiles.LAVA;
+        int tx = (int) Math.floor(x), ty = (int) Math.floor(y);
+        int t = world.getTile(tx, ty);
+        int tl = world.getTile((int) Math.floor(left()), (int) Math.floor(top()));
+        int tr = world.getTile((int) Math.floor(right()), (int) Math.floor(top()));
+        int bl = world.getTile((int) Math.floor(left()), (int) Math.floor(bottom()));
+        int br = world.getTile((int) Math.floor(right()), (int) Math.floor(bottom()));
+        inWater = Tiles.isLiquid(t) || Tiles.isLiquid(tl) || Tiles.isLiquid(tr)
+                || Tiles.isLiquid(bl) || Tiles.isLiquid(br);
+        inLava = t == Tiles.LAVA || tl == Tiles.LAVA || tr == Tiles.LAVA
+                || bl == Tiles.LAVA || br == Tiles.LAVA;
 
-        double gravity = inWater ? 7.0 : 26.0;
-        vy += gravity * dt;
         if (inWater) {
-            vy = MathUtil.clamp(vy, -5.0, 3.2);
-            vy *= 0.92;
-            vx *= 0.93;
+            double damp = Math.pow(0.90, dt * 60);
+            vx *= damp;
+            vy *= damp;
         }
-        vy = MathUtil.clamp(vy, -40, 40);
-
-        boolean groundedBefore = onGround;
         onGround = false;
         moveX(vx * dt, world);
         moveY(vy * dt, world);
-
-        if (!onGround) {
-            if (!wasInAir) fallStartY = y;
-            wasInAir = true;
-        } else {
-            if (!groundedBefore && wasInAir && !inWater) onLanded(y - fallStartY, world);
-            wasInAir = false;
-        }
         if (inLava) onLava(world);
     }
 
     private void moveX(double dx, World world) {
         if (dx == 0) return;
-        int steps = Math.max(1, (int) Math.ceil(Math.abs(dx) / 0.35));
+        int steps = Math.max(1, (int) Math.ceil(Math.abs(dx) / 0.30));
         double step = dx / steps;
         for (int i = 0; i < steps; i++) {
-            double nextX = x + step;
-            double nl = nextX - width / 2, nr = nextX + width / 2;
+            double nx = x + step;
             int minY = (int) Math.floor(top() + 0.02);
             int maxY = (int) Math.floor(bottom() - 0.02);
+            int hitX = step > 0 ? (int) Math.floor(nx + width / 2 - 0.001)
+                    : (int) Math.floor(nx - width / 2);
             boolean blocked = false;
-            int hitX = 0;
             for (int ty = minY; ty <= maxY && !blocked; ty++) {
-                hitX = step > 0 ? (int) Math.floor(nr - 0.001) : (int) Math.floor(nl);
                 if (Tiles.isSolid(world.getTile(hitX, ty))) blocked = true;
             }
             if (blocked) {
@@ -80,39 +69,32 @@ public abstract class Entity implements Serializable {
                 vx = 0;
                 return;
             }
-            x = nextX;
+            x = nx;
         }
     }
 
     private void moveY(double dy, World world) {
         if (dy == 0) return;
-        int steps = Math.max(1, (int) Math.ceil(Math.abs(dy) / 0.35));
+        int steps = Math.max(1, (int) Math.ceil(Math.abs(dy) / 0.30));
         double step = dy / steps;
         for (int i = 0; i < steps; i++) {
-            double nextY = y + step;
-            double nt = nextY - height, nb = nextY;
+            double ny = y + step;
             int minX = (int) Math.floor(left() + 0.02);
             int maxX = (int) Math.floor(right() - 0.02);
+            int hitY = step > 0 ? (int) Math.floor(ny + height / 2 - 0.001)
+                    : (int) Math.floor(ny - height / 2);
             boolean blocked = false;
-            int hitY = 0;
             for (int tx = minX; tx <= maxX && !blocked; tx++) {
-                if (step > 0) {
-                    hitY = (int) Math.floor(nb - 0.001);
-                } else {
-                    hitY = (int) Math.floor(nt);
-                }
                 if (Tiles.isSolid(world.getTile(tx, hitY))) blocked = true;
             }
             if (blocked) {
-                if (step > 0) { y = hitY; onGround = true; }
-                else { y = hitY + 1.0 + height; }
+                y = step > 0 ? hitY - height / 2 - 0.0005 : hitY + 1 + height / 2 + 0.0005;
                 vy = 0;
                 return;
             }
-            y = nextY;
+            y = ny;
         }
     }
 
-    protected void onLanded(double fallDistance, World world) {}
     protected void onLava(World world) {}
 }
