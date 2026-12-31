@@ -71,14 +71,23 @@ public final class World implements Serializable {
 
     public void spawnPlayer() {
         int sx = 0;
-        int best = gen().surfaceHeight(sx);
+        int best = surfaceY(sx);
         for (int x = -24; x <= 24; x++) {
-            int h = gen().surfaceHeight(x);
-            if (h > best && h > WorldGenerator.SEA_LEVEL + 2 && Math.abs(x) < 12) {
-                best = h; sx = x;
+            int h = surfaceY(x);
+            // Smaller y = higher elevation; pick dry land above SEA_LEVEL
+            if (h < WorldGenerator.SEA_LEVEL - 1 && (best >= WorldGenerator.SEA_LEVEL - 1 || Math.abs(x) < Math.abs(sx))) {
+                best = h;
+                sx = x;
             }
         }
-        for (int y = best - 4; y <= best; y++) setTile(sx, y, Tiles.AIR, false);
+        // Clear 4 blocks ABOVE feet (best - 4 to best - 1), NOT best itself
+        for (int y = best - 4; y < best; y++) {
+            setTile(sx, y, Tiles.AIR, false);
+        }
+        // Guarantee solid ground directly under your feet
+        if (!isSolid(sx, best)) {
+            setTile(sx, best, Tiles.GRASS, false);
+        }
         player.spawnAt(sx, best);
         player.flying = mode.flight;
         player.inventory.setCraftingTableNearby(false);
@@ -255,6 +264,9 @@ public final class World implements Serializable {
     public boolean nearCraftingStation() {
         int px = (int) Math.floor(player.x), py = (int) Math.floor(player.y);
         for (int y = py - 3; y <= py + 1; y++) {
+public boolean nearCraftingStation() {
+        int px = (int) Math.floor(player.x), py = (int) Math.floor(player.y);
+        for (int y = py - 3; y <= py + 1; y++) {
             for (int x = px - 2; x <= px + 2; x++) {
                 int t = getTile(x, y);
                 if (t == Tiles.CRAFTING_TABLE || t == Tiles.FURNACE) return true;
@@ -403,7 +415,8 @@ public final class World implements Serializable {
             sx += 8;
             surface = surfaceY(sx);
         }
-        for (int y = surface - 3; y <= surface; y++) if (y > 0) setTile(sx, y, Tiles.AIR, false);
+        for (int y = surface - 3; y < surface; y++) if (y > 0) setTile(sx, y, Tiles.AIR, false);
+        if (!isSolid(sx, surface)) setTile(sx, surface, Tiles.GRASS, false);
         player.spawnAt(sx, surface);
     }
 
