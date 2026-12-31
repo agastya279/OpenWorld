@@ -4,7 +4,7 @@
 ; so players never need Java installed on their Windows machine.
 ;
 ; Normally compiled via packaging/build-windows-installer.sh which stages files and passes:
-;   /DAPP_VERSION=2.0.0 /DSTAGE_DIR=<abs path> /DOUT_FILE=<abs .exe path> /DUNINST_SIZE_KB=<kb>
+;   -DAPP_VERSION=2.0.0 -DSTAGE_DIR=<abs path> -DOUT_FILE=<abs .exe path> -DUNINST_SIZE_KB=<kb>
 ;
 ; Per-user install (no administrator / UAC prompt required):
 ;   %LOCALAPPDATA%\Programs\OpenWorld!
@@ -64,8 +64,8 @@ VIAddVersionKey /LANG=1033 "Comments" "Top-down 2D open-world sandbox RPG with b
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 
-MUI_ICON   "${ASSETS_DIR}\openworld.ico"
-MUI_UNICON "${ASSETS_DIR}\openworld.ico"
+!define MUI_ICON   "${ASSETS_DIR}\openworld.ico"
+!define MUI_UNICON "${ASSETS_DIR}\openworld.ico"
 
 !define MUI_ABORTWARNING
 !define MUI_HEADERIMAGE
@@ -76,12 +76,10 @@ MUI_UNICON "${ASSETS_DIR}\openworld.ico"
 !define MUI_WELCOMEPAGE_TEXT "Explore an infinite top-down world of biomes, forests, oceans and ruins.$\r$\n$\r$\nMine resources, craft tools, build shelters, complete quests and survive the night — alone, or at your own pace in four game modes.$\r$\n$\r$\nThis installer includes everything OpenWorld! needs (including Java). Click Next to continue."
 
 !define MUI_FINISHPAGE_RUN "$INSTDIR\runtime\bin\javaw.exe"
-!define MUI_FINISHPAGE_RUN_PARAMETERS '-jar "$INSTDIR\app\OpenWorld.jar"'
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchOpenWorld
 !define MUI_FINISHPAGE_RUN_TEXT "Play ${APP_NAME} now"
 !define MUI_FINISHPAGE_SHOWREADME "$INSTDIR\README.txt"
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "Read the game guide (controls, crafting, quests)"
-!define MUI_FINISHPAGE_LINK "Open installation folder"
-!define MUI_FINISHPAGE_LINK_LOCATION "$INSTDIR"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${STAGE_DIR}\Licence.txt"
@@ -96,6 +94,11 @@ MUI_UNICON "${ASSETS_DIR}\openworld.ico"
 !insertmacro MUI_UNPAGE_FINISH
 
 !insertmacro MUI_LANGUAGE "English"
+
+Function LaunchOpenWorld
+  SetOutPath "$INSTDIR"
+  Exec '"$INSTDIR\runtime\bin\javaw.exe" -jar "$INSTDIR\app\OpenWorld.jar"'
+FunctionEnd
 
 ; Helper macro: check that the bundled JVM is not locked by a running game.
 ; Uses labels (never relative +N jumps) so it is safe alongside LogicLib macros.
