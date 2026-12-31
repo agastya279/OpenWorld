@@ -62,6 +62,7 @@ public final class GameWindow extends JFrame {
         repaint();
         gamePanel.setPaused(false);
         gamePanel.requestFocusInWindow();
+        gamePanel.start();
     }
 
     public GamePanel gamePanel() { return gamePanel; }

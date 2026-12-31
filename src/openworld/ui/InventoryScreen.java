@@ -325,14 +325,7 @@ public final class InventoryScreen extends JPanel {
     }
 
     private boolean hasTableNearby() {
-        int px = (int) Math.floor(world.player.x), py = (int) Math.floor(world.player.y);
-        for (int y = py - STATION_RADIUS; y <= py + STATION_RADIUS; y++) {
-            for (int x = px - STATION_RADIUS; x <= px + STATION_RADIUS; x++) {
-                int t = world.getTile(x, y);
-                if (t == Tiles.CRAFTING_TABLE || t == Tiles.FURNACE) return true;
-            }
-        }
-        return false;
+        return inv.craftSize == 3 || world.nearCraftingStation();
     }
 
     /** Pure helper (also used by tests): counts tiles of a type in a square around the player. */

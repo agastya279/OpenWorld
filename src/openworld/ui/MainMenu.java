@@ -124,7 +124,7 @@ public final class MainMenu extends JPanel {
                     Math.max(200, w * 0.42f), new float[]{0f, 1f},
                     new Color[]{new Color(92, 214, 139, 48), new Color(92, 214, 139, 0)}));
             g2.fillRect(0, 0, w, h);
-            g2.setColor(new Color(UITheme.ACCENT.getRGB(), 110));
+            g2.setColor(UITheme.argb(0x5CD68B, 110));
             g2.fillRect(0, 0, w, 3);
         } else {
             g2.setColor(UITheme.BG);

@@ -82,7 +82,29 @@ public final class PausePanel extends JPanel {
         mini.addActionListener(e -> { Settings.minimap = !Settings.minimap; mini.setText("Minimap: " + onOff(Settings.minimap)); Settings.save(); });
         JToggleButton fps = toggle("FPS", Settings.showFps);
         fps.addActionListener(e -> { Settings.showFps = !Settings.showFps; fps.setText("FPS: " + onOff(Settings.showFps)); Settings.save(); });
-        p.add(sound); p.add(mini); p.add(fps);
+
+        JPanel vol = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
+        vol.setOpaque(false);
+        JLabel volLabel = UITheme.label("Volume: " + Settings.clampVolume(Settings.volume) + "%", UITheme.SMALL, UITheme.TEXT);
+        JButton down = UITheme.button("-");
+        JButton up = UITheme.button("+");
+        down.addActionListener(e -> {
+            Settings.volume = Settings.clampVolume(Settings.volume - 10);
+            if (Settings.volume > 0) Settings.sound = true;
+            volLabel.setText("Volume: " + Settings.volume + "%");
+            Settings.save();
+        });
+        up.addActionListener(e -> {
+            Settings.volume = Settings.clampVolume(Settings.volume + 10);
+            if (Settings.volume > 0) Settings.sound = true;
+            volLabel.setText("Volume: " + Settings.volume + "%");
+            Settings.save();
+        });
+        vol.add(down);
+        vol.add(volLabel);
+        vol.add(up);
+
+        p.add(sound); p.add(vol); p.add(mini); p.add(fps);
         return p;
     }
 
@@ -104,7 +126,7 @@ public final class PausePanel extends JPanel {
         card.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.add(UITheme.label("Controls", UITheme.SMALL, UITheme.GOLD));
-        card.add(UITheme.label("WASD / Arrows: Move    Space: Jump / Swim    Shift: Sprint / Descend",
+        card.add(UITheme.label("WASD / Arrows: Move (top-down)    Shift: Sprint    Mouse: Aim",
                 UITheme.SMALL, UITheme.TEXT));
         card.add(UITheme.label("Left Click: Mine / Attack    Right Click: Place / Use / Eat / Shoot",
                 UITheme.SMALL, UITheme.TEXT));

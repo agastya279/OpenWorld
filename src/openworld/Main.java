@@ -6,9 +6,9 @@ import openworld.ui.GameWindow;
 import java.awt.GraphicsEnvironment;
 import javax.swing.SwingUtilities;
 
-/** Entry point for OpenWorld! — a 2-D open-world sandbox RPG. */
+/** Entry point for OpenWorld! — a top-down 2D open-world sandbox RPG. */
 public final class Main {
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "2.0.0";
 
     private Main() {}
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-mkdir -p build
+mkdir -p build /tmp/opencode
 find src -name '*.java' > /tmp/opencode/openworld-sources.txt
-javac -encoding UTF-8 -d build @/tmp/opencode/openworld-sources.txt
-echo "Build complete: build/"
+javac --release 17 -encoding UTF-8 -J-Xmx256m -J-XX:+UseSerialGC -d build @/tmp/opencode/openworld-sources.txt
+echo "Build complete: build/ (Java 17 bytecode)"

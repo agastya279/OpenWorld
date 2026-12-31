@@ -1,6 +1,7 @@
 package openworld.core;
 
 import java.io.File;
+import java.io.InvalidClassException;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -112,6 +113,15 @@ public final class SaveManager {
             World world = (World) in.readObject();
             if (world == null || world.player == null || world.mode == null) {
                 throw new IOException("Save file is incomplete or damaged: " + file.getName());
+            }
+            if (world.chunks != null) {
+                for (Object key : world.chunks.keySet()) {
+                    if (!(key instanceof Long)) {
+                        throw new IOException("Save '" + file.getName()
+                                + "' was created by an older side-view version of OpenWorld! "
+                                + "Please create a new top-down world.");
+                    }
+                }
             }
             world.restore();
             return world;

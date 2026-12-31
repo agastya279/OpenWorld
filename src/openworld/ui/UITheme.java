@@ -32,7 +32,7 @@ public final class UITheme {
         JPanel p = new JPanel();
         p.setBackground(PANEL);
         p.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(0x3A566E, 160), 1),
+                BorderFactory.createLineBorder(argb(0x3A566E, 160), 1),
                 new EmptyBorder(16, 18, 16, 18)));
         return p;
     }
