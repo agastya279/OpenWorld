@@ -264,7 +264,7 @@ public final class World implements Serializable {
     public boolean nearCraftingStation() {
         int px = (int) Math.floor(player.x), py = (int) Math.floor(player.y);
         for (int y = py - 3; y <= py + 1; y++) {
-public boolean nearCraftingStation() {
+             for (int x = px - 2; x <= px + 2; x++) {
                 int t = getTile(x, y);
                 if (t == Tiles.CRAFTING_TABLE || t == Tiles.FURNACE) return true;
             }
