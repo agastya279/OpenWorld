@@ -10,7 +10,7 @@ OpenWorld is currently an alpha-stage project. Security support is as follows:
 
 | Version | Security Support |
 |---|---|
-| v1.4.x | ✅ Supported |
+|Alpha  v1.4.x | ✅ Supported |
 | Alpha 1.3 | ⚠️ Legacy saves readable; no security updates |
 | Alpha 1.2 | ❌ Not supported |
 
