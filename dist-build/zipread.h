@@ -4,23 +4,29 @@
 
 #include "inflate.h"
 #include <errno.h>
+#include <wchar.h>
 
 #ifdef _WIN32
 #include <windows.h>
 #include <direct.h>
-static int ow_mkdir_p(const char *path) {
-    int n = (int)strlen(path);
-    char buf[1024];
-    if (n >= (int)sizeof(buf)) return -1;
-    memcpy(buf, path, (size_t)n + 1);
-    for (int i = 1; i < n; i++) {
+static int ow_mkdir_wide(const wchar_t *path) {
+    wchar_t buf[2048];
+    size_t n = wcslen(path);
+    if (n >= 2048) return -1;
+    memcpy(buf, path, (n + 1) * sizeof(wchar_t));
+    for (size_t i = 1; i < n; i++) {
         if (buf[i] == '/' || buf[i] == '\\') {
             buf[i] = '\0';
-            _mkdir(buf);
+            _wmkdir(buf);
             buf[i] = '/';
         }
     }
-    return _mkdir(buf) == 0 || errno == EEXIST ? 0 : -1;
+    return _wmkdir(buf) == 0 || errno == EEXIST ? 0 : -1;
+}
+static int ow_mkdir_p(const char *path) {
+    wchar_t wpath[2048];
+    MultiByteToWideChar(CP_UTF8, 0, path, -1, wpath, 2048);
+    return ow_mkdir_wide(wpath);
 }
 static FILE *ow_open_out(const char *path) {
     wchar_t wpath[1024];

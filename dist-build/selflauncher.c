@@ -12,11 +12,7 @@
 #include <string.h>
 #include <stdint.h>
 #include "zipread.h"
-
-#define FOOTER_MAGIC "OWSELF01"
-#define FOOTER_SIZE 24
-
-typedef struct { uint64_t offset, size; } PayloadInfo;
+#include "payload.h"
 
 static void show_error(const wchar_t *msg) {
     MessageBoxW(NULL, msg, L"OpenWorld!", MB_OK | MB_ICONERROR);
@@ -27,24 +23,12 @@ static int read_payload_info(const wchar_t *exePath, PayloadInfo *info) {
     if (!f) return 0;
     if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return 0; }
     long long fileSize = _ftelli64(f);
-    if (fileSize < FOOTER_SIZE + 1024) { fclose(f); return 0; }
-    uint8_t footer[FOOTER_SIZE];
-    if (_fseeki64(f, fileSize - FOOTER_SIZE, SEEK_SET) != 0 ||
-        fread(footer, 1, FOOTER_SIZE, f) != FOOTER_SIZE) { fclose(f); return 0; }
-    if (memcmp(footer, FOOTER_MAGIC, 8) != 0) { fclose(f); return 0; }
-    info->offset = (uint64_t)(fileSize - FOOTER_SIZE) -
-            ((uint64_t)footer[8] | ((uint64_t)footer[9] << 8) |
-             ((uint64_t)footer[10] << 16) | ((uint64_t)footer[11] << 24) |
-             ((uint64_t)footer[12] << 32) | ((uint64_t)footer[13] << 40) |
-             ((uint64_t)footer[14] << 48) | ((uint64_t)footer[15] << 56));
-    info->size = (uint64_t)footer[16] | ((uint64_t)footer[17] << 8) |
-            ((uint64_t)footer[18] << 16) | ((uint64_t)footer[19] << 24) |
-            ((uint64_t)footer[20] << 32) | ((uint64_t)footer[21] << 40) |
-            ((uint64_t)footer[22] << 48) | ((uint64_t)footer[23] << 56);
-    if (info->offset > (uint64_t)fileSize || info->size > (uint64_t)fileSize ||
-        info->offset + info->size != (uint64_t)(fileSize - FOOTER_SIZE)) { fclose(f); return 0; }
+    if (fileSize < OW_FOOTER_SIZE + 1024) { fclose(f); return 0; }
+    uint8_t footer[OW_FOOTER_SIZE];
+    if (_fseeki64(f, fileSize - OW_FOOTER_SIZE, SEEK_SET) != 0 ||
+        fread(footer, 1, OW_FOOTER_SIZE, f) != OW_FOOTER_SIZE) { fclose(f); return 0; }
     fclose(f);
-    return 1;
+    return ow_parse_footer(footer, (uint64_t)fileSize, info);
 }
 
 static uint8_t *read_payload(const wchar_t *exePath, const PayloadInfo *info) {
