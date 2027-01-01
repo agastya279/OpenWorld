@@ -75,6 +75,45 @@ tests/                      Headless logic test suite
 ```
 `This app was developed by Agastya Naik, REA of minecraft or any other tool was not done. The only tool used in abundance was "OpenCode`
 
+## Tech Stack
+- **Java** (JDK 25) – core game engine, UI (Swing/AWT), audio (`javax.sound.sampled`), serialization.  
+- **Python** (standard library only) – asset generation script (`packaging/make_assets.py`).  
+- No third‑party libraries or external dependencies.
+
+## Architecture
+- **Entry Point** – `openworld.Main` loads settings and launches the Swing `GameWindow`.  
+- **Core Model** – Packages under `openworld.core` define world data (`Chunk`), game rules (`GameMode`), inventory, items, quests, etc.  
+- **Audio** – `openworld.audio.SoundEngine` synthesizes PCM buffers and plays them on a bounded thread pool, ensuring non‑blocking audio playback.  
+- **World Generation** – Deterministic seeded generation (referenced in tests via `WorldGenerator`).  
+- **Testing** – Headless unit tests (`OpenWorldTest`, `OpenWorldCoreExtrasTest`) validate logic, generation, physics, crafting, saving/loading, and audio.  
+- **Asset Pipeline** – `packaging/make_assets.py` creates icons, bitmaps, and README art without external dependencies.
+
+## Important Files
+- `README.md` – High‑level project description.  
+- `src/openworld/Main.java` – Application entry point.  
+- `src/openworld/core/Chunk.java` – Serializable chunk representation.  
+- `src/openworld/core/GameMode.java` – Enum of world modes and their rule flags.  
+- `src/openworld/audio/SoundEngine.java` – Sound synthesis and playback engine.  
+- `tests/OpenWorldTest.java` – Comprehensive headless test suite.  
+- `tests/OpenWorldCoreExtrasTest.java` – Regression tests for core extras.  
+- `packaging/make_assets.py` – Asset generation script.
+
+## API Overview
+- **`openworld.Main`**
+  - `public static void main(String[] args)`: Loads settings, checks for a graphical environment, and launches `GameWindow`.
+- **`openworld.core.GameMode` (enum)**
+  - Constants: `SURVIVAL`, `CREATIVE`, `PEACEFUL`, `HARDCORE`.
+  - Fields expose mode label, description, rule flags (e.g., `hostileMobs`, `hungerDrain`, `permadeath`), and UI color.
+- **`openworld.core.Chunk`**
+  - `public Chunk(int cx, int cy)`: Creates a chunk at chunk coordinates.
+  - `public int get(int lx, int ly)`: Retrieves tile ID with bounds checking.
+  - `public void set(int lx, int ly, int tile)`: Sets tile ID and marks chunk dirty.
+- **`openworld.audio.SoundEngine`**
+  - Synthesizes and caches PCM buffers for sound effects.
+  - Uses a bounded thread pool (`MAX_VOICES = 8`) to play sounds asynchronously.
+- **Test Classes (`openworld.test.*`)**
+  - Provide headless validation of world generation, physics, crafting, mining, modes, quests,
+
 # ALL RIGHTS GO TO AGASTYA NAIK (Copyright)
 
 `Check MIT licence for more`
