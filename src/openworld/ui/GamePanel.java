@@ -7,6 +7,7 @@ import openworld.core.Item;
 import openworld.core.ItemStack;
 import openworld.core.Items;
 import openworld.core.SaveManager;
+import openworld.core.Settings;
 import openworld.core.Tile;
 import openworld.core.Tiles;
 import openworld.core.World;
@@ -112,7 +113,8 @@ public final class GamePanel extends JPanel {
                     } else if (code == KeyEvent.VK_BACK_SPACE) {
                         if (!state.commandText.isEmpty())
                             state.commandText = state.commandText.substring(0, state.commandText.length() - 1);
-                    } else if (e.getKeyChar() >= 32 && e.getKeyChar() < 127) {
+                    } else if (e.getKeyChar() >= 32 && e.getKeyChar() < 127
+                            && state.commandText.length() < 120) {
                         state.commandText += e.getKeyChar();
                     }
                     return;
@@ -138,6 +140,24 @@ public final class GamePanel extends JPanel {
                         return;
                     case KeyEvent.VK_Q:
                         dropHeld();
+                        return;
+                    case KeyEvent.VK_B:
+                        world.addWaypoint("Point " + (world.waypoints.size() + 1),
+                                world.player.x, world.player.y);
+                        SoundEngine.play("click");
+                        return;
+                    case KeyEvent.VK_N:
+                        world.cycleWaypoint();
+                        SoundEngine.play("click");
+                        return;
+                    case KeyEvent.VK_F5:
+                        saveWorld();
+                        state.toast("World saved", 0x9BE86B);
+                        return;
+                    case KeyEvent.VK_F3:
+                        Settings.showFps = !Settings.showFps;
+                        Settings.save();
+                        state.toast("FPS: " + (Settings.showFps ? "on" : "off"), 0x9BD7FF);
                         return;
                     default: break;
                 }
@@ -405,6 +425,8 @@ public final class GamePanel extends JPanel {
                 state.toast("+" + value + " XP", 0x9BE86B);
                 break;
             case "explode": SoundEngine.play("explode"); break;
+            case "thunder": SoundEngine.play("thunder"); break;
+            case "loot": SoundEngine.play("loot"); state.toast("+" + value + " XP  Treasure found!", 0xFFD65C); break;
             case "death": SoundEngine.play("death"); break;
             default: break;
         }
@@ -412,6 +434,7 @@ public final class GamePanel extends JPanel {
 
     private void executeCommand(String line) {
         if (line.isEmpty()) return;
+        if (line.length() > 120) { state.toast("Command too long", 0xFF8888); return; }
         try { runCommand(line); }
         catch (Exception ex) { state.toast("Invalid command arguments", 0xFF8888); }
     }
@@ -422,7 +445,7 @@ public final class GamePanel extends JPanel {
         String cmd = parts[0].toLowerCase();
         switch (cmd) {
             case "/help":
-                state.toast("/time set day|noon|night  /give <item> [n]  /heal  /tp x y  /spawn <mob>  /seed", 0x9BD7FF);
+                state.toast("/time set day|noon|night  /weather clear|rain|storm  /wp set|next|clear  /give <item> [n]  /heal  /tp x y  /spawn <mob>  /seed", 0x9BD7FF);
                 break;
             case "/time":
                 if (parts.length >= 3 && parts[1].equalsIgnoreCase("set")) {
@@ -452,10 +475,33 @@ public final class GamePanel extends JPanel {
                 world.player.hunger = 20;
                 state.toast("Healed & fed", 0x9BE86B);
                 break;
+            case "/weather":
+                if (parts.length >= 2) {
+                    switch (parts[1].toLowerCase()) {
+                        case "clear": world.setWeather(World.Weather.CLEAR); break;
+                        case "rain": world.setWeather(World.Weather.RAIN); break;
+                        case "storm": world.setWeather(World.Weather.STORM); break;
+                        default: state.toast("Usage: /weather clear|rain|storm", 0xFF8888); return;
+                    }
+                    state.toast("Weather: " + world.weather, 0x9BD7FF);
+                }
+                break;
+            case "/wp":
+                if (parts.length >= 2 && parts[1].equalsIgnoreCase("set")) {
+                    String label = parts.length >= 3 ? parts[2] : "Point " + (world.waypoints.size() + 1);
+                    world.addWaypoint(label, world.player.x, world.player.y);
+                } else if (parts.length >= 2 && parts[1].equalsIgnoreCase("next")) {
+                    world.cycleWaypoint();
+                } else if (parts.length >= 2 && parts[1].equalsIgnoreCase("clear")) {
+                    world.clearWaypoints();
+                } else state.toast("Usage: /wp set [name] | next | clear", 0xFF8888);
+                break;
             case "/tp":
                 if (parts.length >= 3) {
-                    world.player.x = Double.parseDouble(parts[1]);
-                    world.player.y = Double.parseDouble(parts[2]);
+                    double tx = MathUtil.clamp(Double.parseDouble(parts[1]), -500000, 500000);
+                    double ty = MathUtil.clamp(Double.parseDouble(parts[2]), -500000, 500000);
+                    world.player.x = tx;
+                    world.player.y = ty;
                     world.player.vx = world.player.vy = 0;
                 }
                 break;

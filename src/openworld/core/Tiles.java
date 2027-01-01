@@ -37,13 +37,14 @@ public final class Tiles {
     public static final int MOSS_STONE = 29;
     public static final int OBSIDIAN = 30;
     public static final int SANDSTONE = 31;
+    public static final int CHEST = 32;
 
     private static final Map<Integer, Tile> REGISTRY = new HashMap<>();
     /** Obstacles that block movement in the top-down overworld. Ground tiles are walkable. */
     private static final boolean[] OBSTACLE = new boolean[64];
     static {
         for (int id : new int[]{WOOD, LEAVES, COAL_ORE, IRON_ORE, GOLD_ORE, DIAMOND_ORE,
-                BEDROCK, CRAFTING_TABLE, FURNACE, GLASS, OBSIDIAN, CACTUS}) {
+                BEDROCK, CRAFTING_TABLE, FURNACE, GLASS, OBSIDIAN, CACTUS, CHEST}) {
             OBSTACLE[id] = true;
         }
         reg(new Tile(AIR, "Air", false, false, true, 0, 0, null, 0, 0, 0, "air", 0));
@@ -109,6 +110,8 @@ public final class Tiles {
                 "obsidian", 0x2A223B, 0x1C162A, 0x4A3268));
         reg(new Tile(SANDSTONE, "Sandstone", true, false, false, 1.0f, 1, "pickaxe", Items.SANDSTONE, 1, 0,
                 "sandstone", 0xDEC98F, 0xCCB57B, 0xEBD9A6));
+        reg(new Tile(CHEST, "Treasure Chest", true, false, false, 0.8f, 0, "axe", Items.CHEST, 1, 0,
+                "chest", 0x9A6636, 0xE8C14A, 0x6B4322));
     }
 
     private static void reg(Tile t) { REGISTRY.put(t.id, t); }

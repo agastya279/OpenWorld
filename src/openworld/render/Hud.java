@@ -3,9 +3,11 @@ package openworld.render;
 import openworld.core.GameMode;
 import openworld.core.Inventory;
 import openworld.core.ItemStack;
+import openworld.core.Chunk;
 import openworld.core.Quest;
 import openworld.core.Settings;
 import openworld.core.Tiles;
+import openworld.core.Waypoint;
 import openworld.core.World;
 import openworld.entity.Mob;
 import openworld.util.MathUtil;
@@ -17,12 +19,21 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.Stroke;
 import java.awt.image.BufferedImage;
 
 /** In-game HUD: vitals, hotbar, XP, quest tracker, minimap and notifications. */
 public final class Hud {
     private static final Font SMALL = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
     private static final Font BOLD = new Font(Font.SANS_SERIF, Font.BOLD, 13);
+    private static final AlphaComposite PANEL_SOFT = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.68f);
+    private static final AlphaComposite PANEL_MED = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.72f);
+    private static final AlphaComposite PANEL_BAR = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.78f);
+    private static final AlphaComposite PANEL_MINI = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.80f);
+    private static final Stroke SELECT_STROKE = new BasicStroke(3f);
+    private static final Stroke MINI_STROKE = new BasicStroke(1.5f);
+    private static final Stroke THIN_STROKE = new BasicStroke(1f);
+    private static final String[] COMPASS_DIRS = {"E", "SE", "S", "SW", "W", "NW", "N", "NE"};
     private final Renderer renderer;
     private BufferedImage minimap;
     private double miniTimer = 0;
@@ -44,7 +55,7 @@ public final class Hud {
         drawHunger(g, barX + barW - 100, vitY, world.player.hunger);
 
         // Hotbar
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.78f));
+        g.setComposite(PANEL_BAR);
         g.setColor(new Color(0x1A1B22));
         g.fillRoundRect(barX - 5, barY - 5, barW + 10, slot + 10, 6, 6);
         g.setComposite(AlphaComposite.SrcOver);
@@ -74,9 +85,9 @@ public final class Hud {
             }
             if (i == world.player.inventory.selected) {
                 g.setColor(Color.WHITE);
-                g.setStroke(new BasicStroke(3));
+                g.setStroke(SELECT_STROKE);
                 g.drawRect(x - 1, barY - 1, slot, slot);
-                g.setStroke(new BasicStroke(1));
+                g.setStroke(THIN_STROKE);
             }
         }
 
@@ -110,7 +121,7 @@ public final class Hud {
                     ? "Quest ready: " + q.title + " (press C)"
                     : q.title + ": " + q.progress + "/" + q.target + " - " + q.description);
             if (!label.isEmpty()) {
-                g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.72f));
+                g.setComposite(PANEL_MED);
                 g.setColor(new Color(0x15171E));
                 g.fillRoundRect(12, 104, Math.min(330, g.getFontMetrics().stringWidth(label) + 20), 24, 5, 5);
                 g.setComposite(AlphaComposite.SrcOver);
@@ -205,16 +216,29 @@ public final class Hud {
         GameMode mode = world.mode;
         int px = (int) Math.floor(world.player.x), py = (int) Math.floor(world.player.y);
         Biome biome = biomeAt(world, px, py);
+        String weather = world.weather == World.Weather.CLEAR ? "Clear"
+                : (world.weather == World.Weather.RAIN ? "Rain" : "Storm");
+        Waypoint wp = world.activeWaypoint();
+        String waypointLine = "Waypoints: [B] set  [N] cycle";
+        if (wp != null) {
+            double angle = (Math.atan2(wp.y - world.player.y, wp.x - world.player.x)
+                    + Math.PI * 2) % (Math.PI * 2);
+            int dir = ((int) Math.round(angle / (Math.PI / 4))) % 8;
+            waypointLine = "Compass -> " + wp.name + ": "
+                    + (int) wp.distanceTo(world.player.x, world.player.y) + "m "
+                    + COMPASS_DIRS[dir];
+        }
         String[] lines = {
-            "OpenWorld!  -  " + world.name,
+            "OpenWorld! v1.4  -  " + world.name,
             mode.label + "  |  Day " + world.day + "  " + world.timeString()
-                    + (world.isDaylight() ? "  ☀" : "  ☾"),
+                    + (world.isDaylight() ? "  ☀" : "  ☾") + "  " + weather,
             "X: " + px + ", Y: " + py + "   Biome: " + biome.name,
             "HP " + (int) Math.ceil(world.player.health) + "/" + world.player.maxHealth()
                     + "   Defense " + world.player.inventory.totalDefense()
-                    + "   Hunger " + (int) Math.ceil(world.player.hunger)
+                    + "   Hunger " + (int) Math.ceil(world.player.hunger),
+            waypointLine
         };
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.68f));
+        g.setComposite(PANEL_SOFT);
         g.setColor(new Color(0x12141B));
         g.fillRoundRect(x - 4, y - 4, 300, 18 * lines.length + 6, 6, 6);
         g.setComposite(AlphaComposite.SrcOver);
@@ -244,15 +268,15 @@ public final class Hud {
             miniPx = px; miniPy = py;
             regenerateMinimap(world, px, py);
         }
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.8f));
+        g.setComposite(PANEL_MINI);
         g.setColor(new Color(0x10131A));
         g.fillRoundRect(x - 4, y - 4, 146, 146, 6, 6);
         g.setComposite(AlphaComposite.SrcOver);
         g.drawImage(minimap, x, y, null);
         g.setColor(Color.WHITE);
-        g.setStroke(new BasicStroke(1.5f));
+        g.setStroke(MINI_STROKE);
         g.drawRect(x, y, 138, 138);
-        g.setStroke(new BasicStroke(1));
+        g.setStroke(THIN_STROKE);
     }
 
     private void regenerateMinimap(World world, int px, int py) {
@@ -260,14 +284,41 @@ public final class Hud {
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         int ox = px - size / 2, oy = py - size / 2;
-        // Direct overhead tile sampling: no vertical column scans.
+        // Direct overhead chunk-array sampling: no per-cell map lookups.
         int night = (int) ((1 - world.skyBrightness()) * 0.45 * 100);
-        for (int j = 0; j < size; j++) {
-            for (int i = 0; i < size; i++) {
-                int t = world.getTile(ox + i, oy + j);
-                int col = t == Tiles.AIR ? 0x141C18 : tileColor(t);
-                if (night > 4 && t != Tiles.TORCH && t != Tiles.LAVA) col = shade(col, 1.0 - night / 100.0);
-                img.setRGB(i, j, col);
+        int cx0 = Math.floorDiv(ox, Chunk.SIZE), cx1 = Math.floorDiv(ox + size - 1, Chunk.SIZE);
+        int cy0 = Math.floorDiv(oy, Chunk.SIZE), cy1 = Math.floorDiv(oy + size - 1, Chunk.SIZE);
+        for (int cy = cy0; cy <= cy1; cy++) {
+            for (int cx = cx0; cx <= cx1; cx++) {
+                Chunk c = world.loadedChunk(cx, cy);
+                if (c == null) continue;
+                int lx0 = Math.max(0, ox - cx * Chunk.SIZE);
+                int lx1 = Math.min(Chunk.SIZE, ox + size - cx * Chunk.SIZE);
+                int ly0 = Math.max(0, oy - cy * Chunk.SIZE);
+                int ly1 = Math.min(Chunk.SIZE, oy + size - cy * Chunk.SIZE);
+                int[] tiles = c.tiles;
+                for (int ly = ly0; ly < ly1; ly++) {
+                    int j = cy * Chunk.SIZE + ly - oy;
+                    int row = ly * Chunk.SIZE;
+                    for (int lx = lx0; lx < lx1; lx++) {
+                        int i = cx * Chunk.SIZE + lx - ox;
+                        int t = tiles[row + lx];
+                        int col = t == Tiles.AIR ? 0x141C18 : tileColor(t);
+                        if (night > 4 && t != Tiles.TORCH && t != Tiles.LAVA) {
+                            col = shade(col, 1.0 - night / 100.0);
+                        }
+                        img.setRGB(i, j, col);
+                    }
+                }
+            }
+        }
+        Waypoint wp = world.activeWaypoint();
+        if (wp != null) {
+            int mx = (int) wp.x - ox, my = (int) wp.y - oy;
+            if (mx >= 1 && mx < size - 1 && my >= 1 && my < size - 1) {
+                img.setRGB(mx, my, 0xFFD65C);
+                img.setRGB(mx + 1, my, 0xFFD65C);
+                img.setRGB(mx, my + 1, 0xFFD65C);
             }
         }
         for (Mob m : world.mobs) {

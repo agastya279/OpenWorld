@@ -132,7 +132,9 @@ public final class PausePanel extends JPanel {
                 UITheme.SMALL, UITheme.TEXT));
         card.add(UITheme.label("1-9 or Scroll: Hotbar    E: Inventory & Crafting    C: Quests    Q: Drop",
                 UITheme.SMALL, UITheme.TEXT));
-        card.add(UITheme.label("F or double-tap Space: Fly (Creative)    T: Commands (/help)    Esc: Pause",
+        card.add(UITheme.label("F or double-tap Space: Fly (Creative)    B / N: Waypoints / Compass    F5: Quick save",
+                UITheme.SMALL, UITheme.TEXT));
+        card.add(UITheme.label("T: Commands (/help, /weather, /wp)    F3: FPS    Esc: Pause",
                 UITheme.SMALL, UITheme.TEXT));
         return card;
     }

@@ -18,11 +18,13 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
-/** A live top-down world: chunks, entities, day/night cycle, mining, building and RPG progression. */
+/** A live top-down world: chunks, entities, day/night cycle, weather, mining, building and RPG progression. */
 public final class World implements Serializable {
     private static final long serialVersionUID = 2L;
     public static final int HEIGHT = 128; // kept for save-format and minimap compatibility
     public static final double DAY_LENGTH = 600.0;
+
+    public enum Weather { CLEAR, RAIN, STORM }
 
     public String name;
     public final long seed;
@@ -38,13 +40,19 @@ public final class World implements Serializable {
     public final List<Projectile> projectiles = new ArrayList<>();
     public final List<Particle> particles = new ArrayList<>();
     public final List<String> notifications = new ArrayList<>();
+    public final List<Waypoint> waypoints = new ArrayList<>();
 
     public double time = 0.12;
     public int day = 1;
     public int tick = 0;
     public boolean gameOver = false;
     public String deathReason = "";
+    public Weather weather = Weather.CLEAR;
+    public double weatherTimer = 110;
+    public double lightningFlash = 0;
+    public int activeWaypoint = -1;
     private double spawnTimer = 1;
+    private double lightningTimer = 5;
 
     public transient WorldListener listener;
 
@@ -113,6 +121,9 @@ public final class World implements Serializable {
             player.inventory.addItem(Items.APPLE, 3);
         }
     }
+
+    /** Already-loaded chunk or null; avoids generating chunks during rendering. */
+    public Chunk loadedChunk(int cx, int cy) { return chunks.get(chunkKey(cx, cy)); }
 
     public Chunk chunk(int cx, int cy) {
         long key = chunkKey(cx, cy);
@@ -188,6 +199,7 @@ public final class World implements Serializable {
         double prev = time;
         time = (time + dt / DAY_LENGTH) % 1.0;
         if (time < prev) day++;
+        updateWeather(dt);
         player.inventory.setCraftingTableNearby(nearCraftingStation());
         player.update(dt, this, in);
         if (player.dead && !mode.permadeath) return;
@@ -207,6 +219,62 @@ public final class World implements Serializable {
         }
         quests.update(this);
         streamChunks();
+    }
+
+    /** Deterministic, gently changing rain/thunderstorm cycle. */
+    private void updateWeather(double dt) {
+        lightningFlash = Math.max(0, lightningFlash - dt * 2.6);
+        weatherTimer -= dt;
+        if (weatherTimer <= 0) {
+            double roll = MathUtil.rand2(tick / 120, day, seed + 881);
+            weather = roll < 0.62 ? Weather.CLEAR : (roll < 0.88 ? Weather.RAIN : Weather.STORM);
+            weatherTimer = 70 + MathUtil.rand2(tick / 120, day, seed + 882) * 110;
+            if (weather != Weather.CLEAR) notify(weather == Weather.STORM ? "A thunderstorm rolls in" : "Rain begins to fall");
+            else notify("The sky clears");
+        }
+        if (weather == Weather.STORM) {
+            lightningTimer -= dt;
+            if (lightningTimer <= 0) {
+                lightningTimer = 5 + MathUtil.rand2(tick / 60, day, seed + 883) * 8;
+                lightningFlash = 0.55;
+                if (listener != null) listener.onEvent("thunder", player.x, player.y, 0);
+            }
+        } else lightningTimer = 4;
+    }
+
+    public boolean isRaining() { return weather != Weather.CLEAR; }
+
+    public void setWeather(Weather w) {
+        weather = w;
+        weatherTimer = 90;
+        lightningTimer = 3;
+    }
+
+    /** Drops the oldest marker beyond five and makes the new waypoint active. */
+    public void addWaypoint(String label, double x, double y) {
+        if (waypoints.size() >= 5) waypoints.remove(0);
+        String name = (label == null || label.trim().isEmpty()) ? "Waypoint" : label.trim();
+        waypoints.add(new Waypoint(name, x, y));
+        activeWaypoint = waypoints.size() - 1;
+        notify("Waypoint set: " + name);
+    }
+
+    public Waypoint activeWaypoint() {
+        if (activeWaypoint < 0 || activeWaypoint >= waypoints.size()) return null;
+        return waypoints.get(activeWaypoint);
+    }
+
+    public void cycleWaypoint() {
+        if (waypoints.isEmpty()) { notify("No waypoints yet — press B to set one"); return; }
+        activeWaypoint = (activeWaypoint + 1) % waypoints.size();
+        Waypoint w = waypoints.get(activeWaypoint);
+        notify("Tracking: " + w.name + " (" + (int) w.distanceTo(player.x, player.y) + "m)");
+    }
+
+    public void clearWaypoints() {
+        waypoints.clear();
+        activeWaypoint = -1;
+        notify("Waypoints cleared");
     }
 
     private void streamChunks() {
@@ -280,7 +348,25 @@ public final class World implements Serializable {
         setTile(x, y, Tiles.AIR, true);
         player.blocksMined++;
         int color = def.colors.length > 0 ? def.colors[0] : 0x888888;
-        particles(x + 0.5, y + 0.5, 10, color);
+        particles(x + 0.5, y + 0.5, tile == Tiles.CHEST ? 18 : 10,
+                tile == Tiles.CHEST ? 0xFFD65C : color);
+        if (tile == Tiles.CHEST) {
+            double roll = MathUtil.rand2(x, y, seed + 4242);
+            if (roll < 0.34) {
+                spawnDropAt(x + 0.5, y + 0.5,
+                        new ItemStack(Items.DIAMOND, 1 + (int) (MathUtil.rand2(x, y, seed + 4243) * 2)));
+            } else if (roll < 0.70) {
+                spawnDropAt(x + 0.5, y + 0.5,
+                        new ItemStack(Items.GOLD_INGOT, 2 + (int) (MathUtil.rand2(x, y, seed + 4244) * 3)));
+            } else {
+                spawnDropAt(x + 0.5, y + 0.5, new ItemStack(Items.GOLDEN_APPLE, 1));
+            }
+            spawnDropAt(x + 0.5, y + 0.5, new ItemStack(Items.TORCH, 4));
+            player.addXP(12);
+            notify("Treasure chest opened! +12 XP");
+            if (listener != null) listener.onEvent("loot", x, y, 12);
+            return true;
+        }
         if (def.dropItem > 0) {
             int count = def.dropCount;
             if (tile == Tiles.LEAVES && MathUtil.rand2(x, y, tick) > 0.65) count = 0;

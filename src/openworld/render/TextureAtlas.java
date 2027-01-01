@@ -222,6 +222,20 @@ public final class TextureAtlas {
                 g.setColor(new Color(0xFFD65C));
                 g.fillRect(6, 11, 4, 1);
                 break;
+            case "chest":
+                g.setColor(new Color(c0));
+                g.fillRect(1, 2, 14, 12);
+                g.setColor(new Color(c2));
+                g.fillRect(2, 3, 12, 10);
+                g.setColor(new Color(c0));
+                g.fillRect(3, 4, 10, 3);
+                g.setColor(new Color(c1));
+                g.fillRect(1, 6, 14, 2);
+                g.fillRect(2, 12, 12, 2);
+                g.fillRect(2, 2, 2, 12);
+                g.fillRect(12, 2, 2, 12);
+                g.fillRect(7, 7, 2, 4);
+                break;
             case "glass":
                 g.setColor(new Color(0x9FCADB));
                 g.fillRect(0, 0, TEX, 1); g.fillRect(0, 15, TEX, 1);

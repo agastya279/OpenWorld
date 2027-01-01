@@ -109,7 +109,8 @@ public final class SoundEngine {
             double f = freq + (endFreq - freq) * t;
             phase += 2.0 * Math.PI * f / rate;
             double env = Math.pow(1 - t, 1.4);
-            boolean noisy = type.equals("mine") || type.equals("explode") || type.equals("hit");
+            boolean noisy = type.equals("mine") || type.equals("explode") || type.equals("hit")
+                    || type.equals("thunder");
             double noise = noisy ? (rng.nextDouble() * 2 - 1) * 0.35 : 0;
             double wave = type.equals("levelup") ? Math.sin(phase) * 0.8 + Math.sin(phase * 2) * 0.2
                     : Math.sin(phase);
@@ -134,6 +135,8 @@ public final class SoundEngine {
             case "craft":     return new double[]{440, 660, 0.10, 0.40};
             case "death":     return new double[]{300, 60, 0.65, 0.70};
             case "click":     return new double[]{700, 520, 0.04, 0.25};
+            case "thunder":   return new double[]{95, 32, 0.85, 0.85};
+            case "loot":      return new double[]{580, 1180, 0.28, 0.55};
             default:          return null;
         }
     }

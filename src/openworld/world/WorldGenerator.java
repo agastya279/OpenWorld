@@ -130,6 +130,11 @@ public final class WorldGenerator {
                     put(chunk, x, y, Tiles.CACTUS, false);
                     continue;
                 }
+                // Rare buried treasure chests in the wild.
+                if (roll < 0.0009 && MathUtil.rand2(x, y, seed + 2468) < 0.35
+                        && isLocalMax(x, y, seed + 2469)) {
+                    if (put(chunk, x, y, Tiles.CHEST, false)) continue;
+                }
                 if (base == Tiles.GRASS) {
                     double flora = MathUtil.rand2(x, y, seed + 999);
                     if (flora < b.grassDensity) {
@@ -184,6 +189,9 @@ public final class WorldGenerator {
         put(chunk, cx + 2, cy + 2, Tiles.TORCH, false);
         if (MathUtil.rand2(chunk.cx, chunk.cy, seed + 1237) < 0.55) {
             put(chunk, cx + 1, cy, Tiles.FURNACE, false);
+        }
+        if (MathUtil.rand2(chunk.cx, chunk.cy, seed + 1238) < 0.65) {
+            put(chunk, cx, cy + 1, Tiles.CHEST, false);
         }
     }
 }

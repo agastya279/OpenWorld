@@ -41,6 +41,8 @@ public final class OpenWorldTest {
         testCombat();
         testRendering();
         testSaveLoad();
+        testV14Features();
+        testSaveSecurity();
         System.out.printf("%nResults: %d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
     }
@@ -397,6 +399,102 @@ public final class OpenWorldTest {
         check(SaveManager.delete(SaveManager.fileFor("TestSave")), "delete save");
         eq(SaveManager.list().size(), 0, "no worlds after deletion");
     }
+
+    private static void testV14Features() {
+        System.out.println("Weather, waypoints & treasure chests...");
+        World w = new World("Features", 777, GameMode.SURVIVAL);
+        check(w.weather == World.Weather.CLEAR, "starts with clear weather");
+        w.setWeather(World.Weather.STORM);
+        check(w.isRaining() && w.weather == World.Weather.STORM, "storm weather applies");
+        for (int i = 0; i < 600; i++) w.update(1.0 / 60, new InputState());
+        check(w.lightningFlash >= 0, "storm ticks without error");
+
+        w.addWaypoint("Home", 10.5, -4.5);
+        w.addWaypoint("Cave", 40.0, 20.0);
+        eq(2, w.waypoints.size(), "two waypoints stored");
+        eq("Cave", w.activeWaypoint().name, "newest waypoint active");
+        w.cycleWaypoint();
+        eq("Home", w.activeWaypoint().name, "cycling waypoints works");
+        check(Math.abs(w.activeWaypoint().distanceTo(10.5, -4.5)) < 1e-6, "waypoint distance");
+        w.clearWaypoints();
+        eq(0, w.waypoints.size(), "waypoints cleared");
+
+        int tx = (int) Math.floor(w.player.x) + 2, ty = (int) Math.floor(w.player.y);
+        w.setTile(tx, ty, Tiles.CHEST, true);
+        ItemStack before = w.player.inventory.held();
+        w.player.inventory.select(0);
+        w.player.inventory.slots[0] = ItemStack.empty();
+        boolean opened = w.breakTile(tx, ty, false);
+        check(opened && w.getTile(tx, ty) == Tiles.AIR, "chest opens and is removed");
+        check(!w.drops.isEmpty(), "chest spawns treasure drops");
+        check(w.player.xp > 0, "chest grants XP");
+        eq(0, w.drops.get(0).stack.itemId == Items.DIAMOND
+                || w.drops.get(0).stack.itemId == Items.GOLD_INGOT
+                || w.drops.get(0).stack.itemId == Items.GOLDEN_APPLE ? 1 : 0, 1, "chest drops treasure");
+        w.player.inventory.slots[0] = before;
+
+        boolean chestRecipe = false;
+        for (Recipe r : Recipes.ALL) {
+            if (r.resultId == Items.CHEST) chestRecipe = true;
+        }
+        check(chestRecipe, "chest has a crafting recipe");
+        check(Tiles.get(Tiles.CHEST).colors.length >= 2, "chest tile texture colors defined");
+    }
+
+    private static void testSaveSecurity() throws Exception {
+        System.out.println("Save integrity & deserialization filter...");
+        File dir = new File("/tmp/opencode/openworld-test-security");
+        SaveManager.setDirectory(dir);
+        deleteRecursive(dir);
+        World w = new World("Secure", 123, GameMode.SURVIVAL);
+        w.player.inventory.addItem(Items.DIAMOND, 3);
+        SaveManager.save(w);
+        File file = SaveManager.fileFor("Secure");
+        eq("OWSAVE02", new String(java.util.Arrays.copyOf(java.nio.file.Files.readAllBytes(file.toPath()), 8),
+                java.nio.charset.StandardCharsets.US_ASCII), "save file has integrity header");
+
+        // Tamper with a byte in the payload and verify rejection.
+        byte[] data = java.nio.file.Files.readAllBytes(file.toPath());
+        data[data.length - 5] ^= 0x40;
+        File tampered = new File(dir, "Tampered.ow");
+        java.nio.file.Files.write(tampered.toPath(), data);
+        check(throwsIO(() -> SaveManager.load(tampered)), "tampered save rejected by SHA-256");
+
+        // Truncated save rejected.
+        File truncated = new File(dir, "Truncated.ow");
+        java.nio.file.Files.write(truncated.toPath(), java.util.Arrays.copyOf(data, 30));
+        check(throwsIO(() -> SaveManager.load(truncated)), "truncated save rejected");
+
+        // Legacy (unheaded) v1.3 save remains loadable, still behind the deserialization filter.
+        File legacy = new File(dir, "Legacy.ow");
+        try (ObjectOutputStream out = new ObjectOutputStream(
+                new java.util.zip.GZIPOutputStream(new java.io.FileOutputStream(legacy)))) {
+            out.writeObject(new SaveManager.WorldInfo("Legacy", "SURVIVAL", 77L, 1, 1, 0L, false));
+            out.writeObject(w);
+        }
+        World loadedLegacy = SaveManager.load(legacy);
+        eq("Legacy", loadedLegacy.name, "legacy v1.3 save loads safely");
+
+        // Malicious non-whitelisted class in a save is blocked by ObjectInputFilter.
+        File evil = new File(dir, "Evil.ow");
+        try (ObjectOutputStream out = new ObjectOutputStream(
+                new java.util.zip.GZIPOutputStream(new java.io.FileOutputStream(evil)))) {
+            out.writeObject(new SaveManager.WorldInfo("Evil", "SURVIVAL", 1L, 1, 1, 0L, false));
+            out.writeObject(new java.net.URL("https://example.com/"));
+        }
+        check(throwsIO(() -> SaveManager.load(evil)), "untrusted Java class rejected by deserialization filter");
+
+        check(SaveManager.delete(new File("/etc/passwd")) == false, "delete refuses paths outside save directory");
+        deleteRecursive(dir);
+        SaveManager.setDirectory(new File(System.getProperty("user.home"), ".openworld/worlds"));
+    }
+
+    private static boolean throwsIO(ThrowingRunnable r) {
+        try { r.run(); return false; }
+        catch (IOException | ClassNotFoundException e) { return true; }
+    }
+
+    private interface ThrowingRunnable { void run() throws IOException, ClassNotFoundException; }
 
     private static void deleteRecursive(File f) {
         if (!f.exists()) return;

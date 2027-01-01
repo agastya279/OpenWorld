@@ -22,6 +22,7 @@ public final class Items {
     public static final int DIAMOND_HELM = 58, DIAMOND_CHEST = 59, DIAMOND_LEGS = 60, DIAMOND_BOOTS = 61;
     public static final int GOLDEN_APPLE = 62, COAL_BLOCK = 63, IRON_BLOCK = 64, DIAMOND_BLOCK = 65;
     public static final int COOKED_CHICKEN = 66, RAW_CHICKEN = 67, FEATHER = 68;
+    public static final int CHEST = 69;
 
     private static final Map<Integer, Item> REGISTRY = new HashMap<>();
     static {
@@ -61,6 +62,7 @@ public final class Items {
                 "table", 0xB7884E, 0x6E4C2A));
         reg(new Item(FURNACE, "Furnace", 64, "pickaxe", 1, 0, -1, 0, Tiles.FURNACE, null, 0,
                 "furnace", 0x777B80, 0x3C3E42));
+        block(CHEST, "Treasure Chest", Tiles.CHEST, "chest", 0x9A6636, 0xE8C14A);
         tool(WOOD_PICKAXE, "Wooden Pickaxe", "pickaxe", 1, 2, 60, 0xB88B52);
         tool(STONE_PICKAXE, "Stone Pickaxe", "pickaxe", 2, 3, 132, 0x888C91);
         tool(IRON_PICKAXE, "Iron Pickaxe", "pickaxe", 3, 4, 251, 0xD6D9DE);

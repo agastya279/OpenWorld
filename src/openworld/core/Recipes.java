@@ -29,6 +29,7 @@ public final class Recipes {
         add(Recipe.shapeless("Golden Apple", Items.GOLDEN_APPLE, 1,
                 Items.APPLE, Items.GOLD_INGOT, Items.GOLD_INGOT, Items.GOLD_INGOT));
         add(Recipe.shaped("Crafting Table", Items.CRAFTING_TABLE, 1, "PP", "PP"));
+        add(Recipe.shaped("Treasure Chest", Items.CHEST, 1, "PPP", "P P", "PPP"));
         add(Recipe.shaped("Furnace", Items.FURNACE, 1, "CCC", "C C", "CCC"));
         add(Recipe.shaped("Torch", Items.TORCH, 4, "O", "S"));
         add(Recipe.shaped("Bread", Items.BREAD, 1, "YYY"));
