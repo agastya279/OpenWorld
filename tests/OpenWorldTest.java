@@ -20,6 +20,8 @@ import openworld.world.Biome;
 import openworld.world.WorldGenerator;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -428,14 +430,14 @@ public final class OpenWorldTest {
         check(opened && w.getTile(tx, ty) == Tiles.AIR, "chest opens and is removed");
         check(!w.drops.isEmpty(), "chest spawns treasure drops");
         check(w.player.xp > 0, "chest grants XP");
-        eq(0, w.drops.get(0).stack.itemId == Items.DIAMOND
+        check(w.drops.get(0).stack.itemId == Items.DIAMOND
                 || w.drops.get(0).stack.itemId == Items.GOLD_INGOT
-                || w.drops.get(0).stack.itemId == Items.GOLDEN_APPLE ? 1 : 0, 1, "chest drops treasure");
+                || w.drops.get(0).stack.itemId == Items.GOLDEN_APPLE, "chest drops treasure");
         w.player.inventory.slots[0] = before;
 
         boolean chestRecipe = false;
         for (Recipe r : Recipes.ALL) {
-            if (r.resultId == Items.CHEST) chestRecipe = true;
+            if (r.outputId == Items.CHEST) chestRecipe = true;
         }
         check(chestRecipe, "chest has a crafting recipe");
         check(Tiles.get(Tiles.CHEST).colors.length >= 2, "chest tile texture colors defined");
@@ -467,10 +469,11 @@ public final class OpenWorldTest {
 
         // Legacy (unheaded) v1.3 save remains loadable, still behind the deserialization filter.
         File legacy = new File(dir, "Legacy.ow");
+        World legacyWorld = new World("Legacy", 77L, GameMode.SURVIVAL);
         try (ObjectOutputStream out = new ObjectOutputStream(
                 new java.util.zip.GZIPOutputStream(new java.io.FileOutputStream(legacy)))) {
             out.writeObject(new SaveManager.WorldInfo("Legacy", "SURVIVAL", 77L, 1, 1, 0L, false));
-            out.writeObject(w);
+            out.writeObject(legacyWorld);
         }
         World loadedLegacy = SaveManager.load(legacy);
         eq("Legacy", loadedLegacy.name, "legacy v1.3 save loads safely");

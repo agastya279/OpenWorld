@@ -6,14 +6,30 @@ The security of OpenWorld and its users is important. This document explains whi
 
 ## 1. Supported Versions
 
-OpenWorld is currently an alpha-stage project. The following versions are not officially supported for security updates:
+OpenWorld is currently an alpha-stage project. Security support is as follows:
 
 | Version | Security Support |
 |---|---|
+| v1.4.x | ✅ Supported |
+| Alpha 1.3 | ⚠️ Legacy saves readable; no security updates |
 | Alpha 1.2 | ❌ Not supported |
-| Alpha 1.3 | ❌ Not supported |
 
-Future releases may receive security support as the project develops.
+## 1.1 Security Measures in v1.4
+
+- **Save integrity:** `.ow` saves carry a magic header, payload length and SHA-256 digest.
+  Modified or truncated saves are rejected before being opened.
+- **Safe deserialization:** a strict `ObjectInputFilter` allowlist restricts deserialized
+  objects to OpenWorld data types and a small set of JDK value/collection classes,
+  preventing malicious save files from instantiating arbitrary Java classes.
+- **Resource limits:** save files are capped at 64 MB with depth, reference and array
+  limits during deserialization.
+- **Path safety:** world names are sanitized against path traversal and Windows reserved
+  names; deletions are restricted to the configured saves directory.
+- **Input validation:** command input length, numeric coordinates and spawn counts are bounded.
+- **Verified distribution:** the Windows package has no unsigned self-extracting `.exe`
+  (which triggers Windows Defender). `Play OpenWorld.bat` verifies `OpenWorld.jar`
+  against a pinned SHA-256 hash before launching the bundled signed Temurin JRE.
+  Verify the downloaded ZIP against `downloads/SHA256SUMS.txt`.
 
 Reports concerning unsupported versions are still welcome, but fixes are not guaranteed.
 

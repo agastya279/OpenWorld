@@ -20,7 +20,10 @@ A Minecraft-inspired **2-D open-world sandbox RPG** written in pure Java (JDK 25
 - **Mobs**: passive Pig, Cow, Sheep, Chicken; hostile Zombie, Skeleton (ranged arrows), Slime and Boomer (explodes blocks). Daylight burns undead.
 - **Building & combat**: mouse-aimed mining with progression cracks and block placement, melee weapons, bow & arrows, dropped-item pickup, particles and synthesized sound effects.
 - **World saves**: compressed world slots in `~/.openworld/worlds/` with player state, inventory, quests, time and all block edits.
-- **Commands**: press `T` in-game for `/help`, `/time set day|noon|dusk|night|midnight`, `/give <item> [count]`, `/heal`, `/tp <x> <y>`, `/spawn <mob> [count]`, `/seed`, `/fly`.
+- **Weather & waypoints**: rain, tundra snow and thunderstorms; set up to 5 waypoints with `[B]`, cycle with `[N]`, follow the HUD compass, minimap marker and golden beacon.
+- **Treasure chests**: craftable (`8 planks`) and generated in ruins or hidden in the wild; opening one yields treasure and XP.
+- **Security**: SHA-256 save integrity, strict deserialization allowlist, size limits, safe paths, and a `.bat` launcher that verifies `OpenWorld.jar` before starting (no unsigned self-extracting `.exe`). Legacy v1.3 saves remain readable.
+- **Commands**: press `T` in-game for `/help`, `/time set day|noon|dusk|night|midnight`, `/weather clear|rain|storm`, `/wp set|next|clear`, `/give <item> [count]`, `/heal`, `/tp <x> <y>`, `/spawn <mob> [count]`, `/seed`, `/fly`.
 
 ## Controls
 
@@ -36,8 +39,20 @@ A Minecraft-inspired **2-D open-world sandbox RPG** written in pure Java (JDK 25
 | `C` | Adventurer's Journal (quests & rewards) |
 | `Q` | Drop held item |
 | `F` / double-tap `Space` | Toggle flight (Creative) |
+| `B` / `N` | Set waypoint / cycle tracked waypoint |
+| `F5` / `F3` | Quick save / toggle FPS display |
 | `T` | Command line |
 | `Esc` | Pause / settings / save & quit |
+
+## Downloads
+
+All release downloads live in `downloads/` (one current version, no duplicates):
+
+- `downloads/OpenWorld-Windows-v1.4.0.zip` — extract all, then double-click `Play OpenWorld.bat`.
+  No Java install and no unsigned `.exe` launcher; includes the signed Temurin 17 JRE.
+- `downloads/SHA256SUMS.txt` — verify with `certutil -hashfile <zip> SHA256`.
+
+Rebuild the package with `./package-downloads.sh`.
 
 ## Build & Run
 
