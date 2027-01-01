@@ -1,16 +1,91 @@
 # Security Policy
 
-## Supported Versions
+## 🛡️ OpenWorld Security Policy
 
-Currently all alpha version v1.2, and v1.3 do not have security policies
+The security of OpenWorld and its users is important. This document explains which versions receive security support and how to report potential vulnerabilities.
 
-| Version | Supported           |
-| ------- | ------------------  |
-| alpha 1.2| :x:                |
-| alpha 1.3| :x:                |
+## 1. Supported Versions
 
-## Reporting a Vulnerability
+OpenWorld is currently an alpha-stage project. The following versions are not officially supported for security updates:
 
-Report bugs and vulnerabilities at our github discussion centre ( Official website yet to come)
+| Version | Security Support |
+|---|---|
+| Alpha 1.2 | ❌ Not supported |
+| Alpha 1.3 | ❌ Not supported |
 
-If your vulnerability is accepted, good job!, however if declined, contact me at agastya27naik@gmail.com
+Future releases may receive security support as the project develops.
+
+Reports concerning unsupported versions are still welcome, but fixes are not guaranteed.
+
+## 2. Reporting a Vulnerability
+
+If you discover a potential security vulnerability, please report it through one of the following channels:
+
+- **GitHub Discussions:** Use the official Security Vulnerability Reporting discussion category.
+- **Email:** agastya27naik@gmail.com
+
+For sensitive reports, email is preferred over a public discussion.
+
+Please do not publish sensitive vulnerability details before the developer has had an opportunity to investigate.
+
+## 3. What to Include in Your Report
+
+To help investigate the issue, include as much of the following information as possible:
+
+- **Vulnerability title:** A short summary.
+- **Affected version:** The OpenWorld version involved.
+- **Description:** Explain the potential security issue.
+- **Impact:** Describe what could happen if the issue were exploited.
+- **Reproduction steps:** Provide clear, safe steps to reproduce the issue.
+- **Evidence:** Include relevant screenshots, logs or error messages.
+
+Please avoid including personal information, passwords or other confidential data.
+
+## 4. What Happens After Reporting?
+
+After receiving a report, the developer will:
+
+1. Review the submitted information.
+2. Attempt to verify the reported vulnerability.
+3. Assess its potential impact.
+4. Decide whether a fix or other action is appropriate.
+5. Provide an update when possible.
+
+Submitting a report does not guarantee that the issue will be accepted or fixed.
+
+## 5. Responsible Disclosure
+
+Security researchers and users are requested to:
+
+- Report vulnerabilities responsibly.
+- Avoid accessing, modifying or deleting another person's data.
+- Avoid disrupting services or systems.
+- Avoid sharing working exploits publicly.
+- Give the developer a reasonable opportunity to investigate before public disclosure.
+
+Please do not conduct security testing against systems or accounts you do not own or have permission to test.
+
+## 6. Scope
+
+This policy primarily covers security issues affecting the OpenWorld project, including:
+
+- Game files and application behaviour.
+- World saving and loading.
+- Player data and saved-world integrity.
+- Game commands and input handling.
+- Build and distribution files.
+- Other security-related issues within the project.
+
+General gameplay bugs, feature requests and performance problems should be submitted through the appropriate GitHub issue or discussion categories.
+
+## 7. Contact Information
+
+**Developer:** Agastya Naik
+
+**Email:** agastya27naik@gmail.com
+
+**Repository:** https://github.com/agastya279/OpenWorld
+
+Thank you for helping improve the security, reliability and quality of OpenWorld.
+
+*OpenWorld is an independently developed project. Security reports and responsible disclosures are appreciated.*
