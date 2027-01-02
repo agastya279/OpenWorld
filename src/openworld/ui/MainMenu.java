@@ -137,26 +137,55 @@ public final class MainMenu extends JPanel {
     private JPanel buildHeader() {
         JPanel p = new JPanel();
         p.setOpaque(false);
-        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        p.setLayout(new BorderLayout(20, 6));
 
+        BufferedImage banner = Assets.banner();
+        if (banner != null) {
+            JPanel art = new BannerPanel(banner);
+            p.add(art, BorderLayout.WEST);
+        }
+
+        JPanel text = new JPanel();
+        text.setOpaque(false);
+        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
         JLabel badge = UITheme.label("TOP-DOWN OPEN-WORLD RPG", UITheme.BADGE, UITheme.ACCENT);
         badge.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(92, 214, 139, 140), 1),
                 new javax.swing.border.EmptyBorder(4, 9, 4, 9)));
         badge.setAlignmentX(LEFT_ALIGNMENT);
-        p.add(badge);
-        p.add(Box.createVerticalStrut(6));
-
-        JLabel title = UITheme.label("OpenWorld!", UITheme.TITLE, UITheme.TEXT);
-        title.setAlignmentX(LEFT_ALIGNMENT);
-        p.add(title);
-
+        text.add(badge);
+        text.add(Box.createVerticalStrut(6));
+        if (banner == null) {
+            JLabel title = UITheme.label("OpenWorld!", UITheme.TITLE, UITheme.TEXT);
+            title.setAlignmentX(LEFT_ALIGNMENT);
+            text.add(title);
+        }
         JLabel sub = UITheme.label(
                 "Explore infinite biomes, mine ore, craft gear, build a home and outlast the night  •  v" + Main.VERSION,
                 UITheme.NORMAL, UITheme.MUTED);
         sub.setAlignmentX(LEFT_ALIGNMENT);
-        p.add(sub);
+        text.add(sub);
+        p.add(text, BorderLayout.CENTER);
         return p;
+    }
+
+    /** Displays the packaged 1200x300 title banner scaled smoothly into the header. */
+    private static final class BannerPanel extends JPanel {
+        private final BufferedImage banner;
+        private static final int W = 520, H = 130;
+
+        BannerPanel(BufferedImage banner) { this.banner = banner; }
+
+        @Override public Dimension getPreferredSize() { return new Dimension(W, H); }
+        @Override public Dimension getMinimumSize() { return getPreferredSize(); }
+
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                    java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g2.drawImage(banner, 0, 0, W, H, null);
+            g2.dispose();
+        }
     }
 
     private JPanel buildCreatePanel() {

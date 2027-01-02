@@ -31,7 +31,7 @@
 !endif
 
 !ifndef ASSETS_DIR
-  !define ASSETS_DIR "assets"
+  !define ASSETS_DIR "..\assets"
 !endif
 
 Unicode true

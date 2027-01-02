@@ -16,6 +16,7 @@ public final class GameWindow extends JFrame {
     public GameWindow() {
         super("OpenWorld!");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        if (Assets.icon() != null) setIconImage(Assets.icon());
         setMinimumSize(new Dimension(960, 640));
         setSize(1280, 780);
         setLocationRelativeTo(null);

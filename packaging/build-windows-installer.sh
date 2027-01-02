@@ -35,8 +35,8 @@ PY
 STAGE_ROOT="${STAGE_ROOT:-$HOME/.cache/openworld-installer-stage}"
 JRE_ARCHIVE="${JRE_ARCHIVE:-$HOME/.cache/openworld-packaging/temurin-17-jre-windows-x64.zip}"
 JRE_URL="${JRE_URL:-https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jre_x64_windows_hotspot_17.0.21.1_2.zip}"
-OUT_FILE="${OUT_FILE:-$ROOT_DIR/OpenWorld-Setup-${VERSION}.exe}"
-ASSETS_DIR="$HERE/assets"
+OUT_FILE="${OUT_FILE:-$ROOT_DIR/downloads/OpenWorld-Setup-${VERSION}.exe}"
+ASSETS_DIR="$ROOT_DIR/assets"
 
 echo "=== OpenWorld! Windows installer build (v$VERSION) ==="
 echo "Output : $OUT_FILE"

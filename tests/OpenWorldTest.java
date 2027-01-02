@@ -45,6 +45,7 @@ public final class OpenWorldTest {
         testSaveLoad();
         testV14Features();
         testSaveSecurity();
+        testAssets();
         System.out.printf("%nResults: %d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
     }
@@ -490,6 +491,16 @@ public final class OpenWorldTest {
         check(SaveManager.delete(new File("/etc/passwd")) == false, "delete refuses paths outside save directory");
         deleteRecursive(dir);
         SaveManager.setDirectory(new File(System.getProperty("user.home"), ".openworld/worlds"));
+    }
+
+    private static void testAssets() {
+        System.out.println("Packaged artwork...");
+        java.awt.image.BufferedImage banner = openworld.ui.Assets.banner();
+        java.awt.image.BufferedImage icon = openworld.ui.Assets.icon();
+        check(banner != null && banner.getWidth() == 1200 && banner.getHeight() == 300,
+                "1200x300 title banner loaded from assets/");
+        check(icon != null && icon.getWidth() == 256 && icon.getHeight() == 256,
+                "256x256 emblem icon loaded from assets/");
     }
 
     private static boolean throwsIO(ThrowingRunnable r) {

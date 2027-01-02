@@ -3,7 +3,7 @@
 # Defender-friendly: no self-extracting .exe, just a verified .bat + signed JRE + game JAR.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="1.4.0"
+VERSION="1.4.0-alpha"
 CACHE="build-cache"
 OUT="downloads"
 mkdir -p "$CACHE" "$OUT"
@@ -31,6 +31,7 @@ z.extractall(sys.argv[2])
 os.rename(os.path.join(sys.argv[2], top), os.path.join(sys.argv[2], 'jre'))
 PY
 cp "$CACHE/OpenWorld.jar" "$STAGE/OpenWorld.jar"
+cp assets/openworld.ico "$STAGE/OpenWorld.ico"
 
 cat > "$STAGE/Play OpenWorld.bat" <<BAT
 @echo off
@@ -62,7 +63,7 @@ start "OpenWorld" "jre\\bin\\javaw.exe" -Xmx1024m -Dfile.encoding=UTF-8 -jar "Op
 BAT
 
 cat > "$STAGE/README.txt" <<'TXT'
-OpenWorld! v1.4.0 (Windows) - Top-Down 2D Sandbox RPG
+OpenWorld! v1.4.0-alpha (Windows) - Top-Down 2D Sandbox RPG
 =====================================================
 
 No installation and no Java required. Includes the official signed Eclipse Temurin
@@ -72,6 +73,8 @@ How to play:
   1. Extract the ENTIRE ZIP to a folder (right-click -> Extract All).
   2. Double-click "Play OpenWorld.bat".
      The launcher verifies OpenWorld.jar against its SHA-256 hash before starting.
+  3. Optional: right-click a shortcut to the .bat -> Properties -> Change Icon
+     and pick OpenWorld.ico for the game emblem on your desktop.
 
 New in v1.4.0:
   * Dynamic weather: rain, snow in tundra and thunderstorms with lightning.
@@ -95,7 +98,10 @@ Worlds: Survival, Creative, Peaceful, Hardcore.
 Saves: %USERPROFILE%\.openworld\worlds\
 TXT
 
-printf '%s  OpenWorld.jar\n' "$(sha256sum "$STAGE/OpenWorld.jar" | cut -d' ' -f1)" > "$STAGE/SHA256SUMS.txt"
+{
+  sha256sum "$STAGE/OpenWorld.jar" | sed "s|.*/||"
+  sha256sum "$STAGE/OpenWorld.ico" | sed "s|.*/||"
+} > "$STAGE/SHA256SUMS.txt"
 
 ZIP="$OUT/OpenWorld-Windows-v$VERSION.zip"
 rm -f "$ZIP"
@@ -108,18 +114,19 @@ with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6
             full = os.path.join(root, name)
             z.write(full, os.path.relpath(full, stage).replace('\\', '/'))
 PY
-sha256sum "$ZIP" | cut -d' ' -f1 > "$OUT/SHA256SUMS.txt"
+sha256sum "$ZIP" | sed "s|.*/||" > "$OUT/SHA256SUMS.txt"
 cat > "$OUT/README.txt" <<'TXT'
 OpenWorld! downloads
 ====================
 
-Current release: OpenWorld-Windows-v1.4.0.zip
+Current release: OpenWorld-Windows-v1.4.0-alpha.zip
 
 Extract the entire ZIP to a folder and double-click "Play OpenWorld.bat".
 No Java install, no installer, and no unsigned launcher .exe required.
+Includes the branded title banner, emblem icon and OpenWorld.ico.
 
 Verify your download with:
-  certutil -hashfile OpenWorld-Windows-v1.4.0.zip SHA256
+  certutil -hashfile OpenWorld-Windows-v1.4.0-alpha.zip SHA256
 Compare with SHA256SUMS.txt in this folder.
 
 See SECURITY.md in the project root for the security policy and reporting.

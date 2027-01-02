@@ -11,7 +11,7 @@ import struct
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "assets")
+OUT = os.path.join(os.path.dirname(HERE), "assets")
 
 
 def clamp(v, lo=0, hi=255):
