@@ -135,15 +135,15 @@ tests/                      Headless logic test suite
 
 Want to learn more about OpenWorld? Explore the documentation below.
 
-| Documentation | Description |
-|---|---|
-| [Home](wiki/Home.md) | Documentation homepage |
-| [Overview](wiki/Overview.md) | Introduction to OpenWorld |
-| [Features](wiki/Features.md) | Explore game features |
-| [Game Modes](wiki/Game-Modes.md) | Available gameplay modes |
-| [Controls](wiki/Controls.md) | Keyboard and gameplay controls |
-| [Building & Running](wiki/Building-and-Running.md) | Installation and build instructions |
-| [Project Structure](wiki/Project-Structure.md) | Understand the codebase |
+Explore the official OpenWorld Wiki:
+
+- [Wiki Home](https://github.com/agastya279/OpenWorld/wiki)
+- [Overview](https://github.com/agastya279/OpenWorld/wiki/Overview)
+- [Features](https://github.com/agastya279/OpenWorld/wiki/Features)
+- [Game Modes](https://github.com/agastya279/OpenWorld/wiki/Game-Modes)
+- [Controls](https://github.com/agastya279/OpenWorld/wiki/Controls)
+- [Building & Running](https://github.com/agastya279/OpenWorld/wiki/Building-and-Running)
+- [Project Structure](https://github.com/agastya279/OpenWorld/wiki/Project-Structure)
 
 ## 🤝 Community & Contributions
 
