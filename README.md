@@ -1,5 +1,12 @@
 # OpenWorld!
 
+<a href="https://gitscore.live/repo-analyzer/agastya279/OpenWorld">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://gitscore.live/api/badge/repo/agastya279/OpenWorld?style=card&theme=dark" />
+    <img src="https://gitscore.live/api/badge/repo/agastya279/OpenWorld?style=card" alt="GitScore Repo Score for agastya279/OpenWorld" />
+  </picture>
+</a>
+
 A Minecraft-inspired **2-D open-world sandbox RPG** written in pure Java (Java 17+, no external dependencies). Explore an infinite top-down world of biomes, caves, ores, trees and ruins; gather resources, craft tools and armor, build shelters, fight mobs, complete quests, and level up.
 
 [![CodeQL](https://github.com/agastya279/OpenWorld/actions/workflows/codeql.yml/badge.svg)](https://github.com/agastya279/OpenWorld/actions/workflows/codeql.yml)
