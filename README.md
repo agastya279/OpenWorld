@@ -1,6 +1,6 @@
 # OpenWorld!
 
-A Minecraft-inspired **2-D open-world sandbox RPG** written in pure Java (JDK 25, no external dependencies). Explore an infinite top-down world of biomes, caves, ores, trees and ruins; gather resources, craft tools and armor, build shelters, fight mobs, complete quests, and level up.
+A Minecraft-inspired **2-D open-world sandbox RPG** written in pure Java (Java 17+, no external dependencies). Explore an infinite top-down world of biomes, caves, ores, trees and ruins; gather resources, craft tools and armor, build shelters, fight mobs, complete quests, and level up.
 
 ## World Modes
 
@@ -48,8 +48,8 @@ A Minecraft-inspired **2-D open-world sandbox RPG** written in pure Java (JDK 25
 
 All release downloads live in `downloads/` (one current version, no duplicates):
 
-- `downloads/OpenWorld-Windows-v1.4.0.zip` — extract all, then double-click `Play OpenWorld.bat`.
-  No Java install and no unsigned `.exe` launcher; includes the signed Temurin 17 JRE.
+- `downloads/OpenWorld-Windows-v1.4.0-alpha.zip` — extract all, then double-click `Play OpenWorld.bat`.
+  No Java install and no unsigned `.exe` launcher; includes the signed Temurin 17 JRE and the game artwork (`assets/`).
 - `downloads/SHA256SUMS.txt` — verify with `certutil -hashfile <zip> SHA256`.
 
 Rebuild the package with `./package-downloads.sh`.
@@ -77,21 +77,24 @@ java -cp build openworld.Main
 src/openworld/
   Main.java                 Entry point
   core/                     Tiles, Items, ItemStack, Inventory, Recipes, Quests,
-                            World, Chunk, GameMode, SaveManager, Settings
+                            World, Chunk, GameMode, SaveManager, Settings, Waypoint
   world/                    Noise, Biome, WorldGenerator
   entity/                   Entity physics, Player, Mob/MobType, Projectile,
                             DroppedItem, Particle
   render/                   TextureAtlas (procedural pixel art), Renderer, Hud, RenderState
   ui/                       GameWindow, MainMenu, GamePanel, InventoryScreen,
-                            QuestScreen, PausePanel, DeathPanel, UITheme
+                            QuestScreen, PausePanel, DeathPanel, UITheme, Assets
   audio/                    SoundEngine (synthesized SFX)
   util/                     MathUtil
+assets/                     Banner, window icon and Windows .ico artwork
+downloads/                  Windows release ZIP + checksums
+packaging/                  Asset generator and optional Windows NSIS installer
 tests/                      Headless logic test suite
 ```
 `This app was developed by Agastya Naik, REA of minecraft or any other tool was not done. The only tool used in abundance was "OpenCode`
 
 ## Tech Stack
-- **Java** (JDK 25) – core game engine, UI (Swing/AWT), audio (`javax.sound.sampled`), serialization.  
+- **Java** (JDK 17+, compiled with `--release 17`) – core game engine, UI (Swing/AWT), audio (`javax.sound.sampled`), serialization.  
 - **Python** (standard library only) – asset generation script (`packaging/make_assets.py`).  
 - No third‑party libraries or external dependencies.
 
@@ -101,7 +104,7 @@ tests/                      Headless logic test suite
 - **Audio** – `openworld.audio.SoundEngine` synthesizes PCM buffers and plays them on a bounded thread pool, ensuring non‑blocking audio playback.  
 - **World Generation** – Deterministic seeded generation (referenced in tests via `WorldGenerator`).  
 - **Testing** – Headless unit tests (`OpenWorldTest`, `OpenWorldCoreExtrasTest`) validate logic, generation, physics, crafting, saving/loading, and audio.  
-- **Asset Pipeline** – `packaging/make_assets.py` creates icons, bitmaps, and README art without external dependencies.
+- **Asset Pipeline** – `packaging/make_assets.py` generates the artwork in `assets/` (title banner, window emblem, `.ico`, installer bitmaps) without external dependencies; `openworld.ui.Assets` loads the banner and icon from the JAR classpath.
 
 ## Important Files
 - `README.md` – High‑level project description.  
@@ -111,7 +114,9 @@ tests/                      Headless logic test suite
 - `src/openworld/audio/SoundEngine.java` – Sound synthesis and playback engine.  
 - `tests/OpenWorldTest.java` – Comprehensive headless test suite.  
 - `tests/OpenWorldCoreExtrasTest.java` – Regression tests for core extras.  
+- `assets/` – Branded artwork used by the Main Menu banner, window icon and Windows package.
 - `packaging/make_assets.py` – Asset generation script.
+- `package-downloads.sh` – Reproducible Windows ZIP + `SHA256SUMS.txt` builder.
 
 ## API Overview
 - **`openworld.Main`**

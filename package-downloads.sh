@@ -98,10 +98,7 @@ Worlds: Survival, Creative, Peaceful, Hardcore.
 Saves: %USERPROFILE%\.openworld\worlds\
 TXT
 
-{
-  sha256sum "$STAGE/OpenWorld.jar" | sed "s|.*/||"
-  sha256sum "$STAGE/OpenWorld.ico" | sed "s|.*/||"
-} > "$STAGE/SHA256SUMS.txt"
+(cd "$STAGE" && sha256sum OpenWorld.jar OpenWorld.ico) > "$STAGE/SHA256SUMS.txt"
 
 ZIP="$OUT/OpenWorld-Windows-v$VERSION.zip"
 rm -f "$ZIP"
@@ -114,7 +111,7 @@ with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6
             full = os.path.join(root, name)
             z.write(full, os.path.relpath(full, stage).replace('\\', '/'))
 PY
-sha256sum "$ZIP" | sed "s|.*/||" > "$OUT/SHA256SUMS.txt"
+printf '%s  OpenWorld-Windows-v%s.zip\n' "$(sha256sum "$ZIP" | cut -d' ' -f1)" "$VERSION" > "$OUT/SHA256SUMS.txt"
 cat > "$OUT/README.txt" <<'TXT'
 OpenWorld! downloads
 ====================
