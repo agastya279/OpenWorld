@@ -1,5 +1,9 @@
 # OpenWorld!
 
+
+[![CodeQL](https://github.com/agastya279/OpenWorld/actions/workflows/codeql.yml/badge.svg)](https://github.com/agastya279/OpenWorld/actions/workflows/codeql.yml)
+
+
 A Minecraft-inspired **2-D open-world sandbox RPG** written in pure Java (JDK 25, no external dependencies). Explore an infinite top-down world of biomes, caves, ores, trees and ruins; gather resources, craft tools and armor, build shelters, fight mobs, complete quests, and level up.
 
 ## World Modes
