@@ -129,6 +129,46 @@ tests/                      Headless logic test suite
 - **Test Classes (`openworld.test.*`)**
   - Provide headless validation of world generation, physics, crafting, mining, modes, quests,
 
-# ALL RIGHTS GO TO AGASTYA NAIK (Copyright)
+---
 
-`Check MIT licence for more`
+## 📚 Documentation
+
+Want to learn more about OpenWorld? Explore the documentation below.
+
+| Documentation | Description |
+|---|---|
+| [Home](wiki/Home.md) | Documentation homepage |
+| [Overview](wiki/Overview.md) | Introduction to OpenWorld |
+| [Features](wiki/Features.md) | Explore game features |
+| [Game Modes](wiki/Game-Modes.md) | Available gameplay modes |
+| [Controls](wiki/Controls.md) | Keyboard and gameplay controls |
+| [Building & Running](wiki/Building-and-Running.md) | Installation and build instructions |
+| [Project Structure](wiki/Project-Structure.md) | Understand the codebase |
+
+## 🤝 Community & Contributions
+
+Interested in contributing or joining the community?
+
+- [Contributing Guidelines](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Support](SUPPORT.md)
+- [Security Policy](SECURITY.md)
+
+## 🗺️ Development
+
+Follow OpenWorld's development:
+
+- [Roadmap](ROADMAP.md)
+- [Changelog](CHANGELOG.md)
+- [GitHub Discussions](https://github.com/agastya279/OpenWorld/discussions)
+- [Report a Bug](https://github.com/agastya279/OpenWorld/issues/new)
+
+## ⚙️ Project Automation
+
+OpenWorld uses GitHub Actions to automatically build and test the Java project.
+
+You can check the latest workflow results in [GitHub Actions](https://github.com/agastya279/OpenWorld/actions).
+
+---
+
+**Thank you for checking out OpenWorld!** 🌍
