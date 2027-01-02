@@ -1,0 +1,34 @@
+
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+    - dependencies
+    - documentation
+    - internal
+    authors:
+      - github-actions[bot]
+
+  categories:
+    - title: "🚀 New Features"
+      labels:
+        - enhancement
+        - feature
+
+    - title: "🐛 Bug Fixes"
+      labels:
+        - bug
+        - bugfix
+
+    - title: "⚡ Improvements"
+      labels:
+        - improvement
+        - performance
+
+    - title: "📚 Documentation"
+      labels:
+        - documentation
+
+    - title: "🔧 Other Changes"
+      labels:
+        - "*"

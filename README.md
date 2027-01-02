@@ -2,6 +2,12 @@
 
 A Minecraft-inspired **2-D open-world sandbox RPG** written in pure Java (Java 17+, no external dependencies). Explore an infinite top-down world of biomes, caves, ores, trees and ruins; gather resources, craft tools and armor, build shelters, fight mobs, complete quests, and level up.
 
+[![CodeQL](https://github.com/agastya279/OpenWorld/actions/workflows/codeql.yml/badge.svg)](https://github.com/agastya279/OpenWorld/actions/workflows/codeql.yml)
+
+
+A Minecraft-inspired **2-D open-world sandbox RPG** written in pure Java (JDK 25, no external dependencies). Explore an infinite top-down world of biomes, caves, ores, trees and ruins; gather resources, craft tools and armor, build shelters, fight mobs, complete quests, and level up.
+>>>>>>> ad47914102fc234c6672d6c46c755b15eb367f77
+
 ## World Modes
 
 | Mode | Rules |
@@ -134,6 +140,46 @@ tests/                      Headless logic test suite
 - **Test Classes (`openworld.test.*`)**
   - Provide headless validation of world generation, physics, crafting, mining, modes, quests,
 
-# ALL RIGHTS GO TO AGASTYA NAIK (Copyright)
+---
 
-`Check MIT licence for more`
+## 📚 Documentation
+
+Want to learn more about OpenWorld? Explore the documentation below.
+
+Explore the official OpenWorld Wiki:
+
+- [Wiki Home](https://github.com/agastya279/OpenWorld/wiki)
+- [Overview](https://github.com/agastya279/OpenWorld/wiki/Overview)
+- [Features](https://github.com/agastya279/OpenWorld/wiki/Features)
+- [Game Modes](https://github.com/agastya279/OpenWorld/wiki/Game-Modes)
+- [Controls](https://github.com/agastya279/OpenWorld/wiki/Controls)
+- [Building & Running](https://github.com/agastya279/OpenWorld/wiki/Building-and-Running)
+- [Project Structure](https://github.com/agastya279/OpenWorld/wiki/Project-Structure)
+
+## 🤝 Community & Contributions
+
+Interested in contributing or joining the community?
+
+- [Contributing Guidelines](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Support](SUPPORT.md)
+- [Security Policy](SECURITY.md)
+
+## 🗺️ Development
+
+Follow OpenWorld's development:
+
+- [Roadmap](ROADMAP.md)
+- [Changelog](CHANGELOG.md)
+- [GitHub Discussions](https://github.com/agastya279/OpenWorld/discussions)
+- [Report a Bug](https://github.com/agastya279/OpenWorld/issues/new)
+
+## ⚙️ Project Automation
+
+OpenWorld uses GitHub Actions to automatically build and test the Java project.
+
+You can check the latest workflow results in [GitHub Actions](https://github.com/agastya279/OpenWorld/actions).
+
+---
+
+**Thank you for checking out OpenWorld!** 🌍
